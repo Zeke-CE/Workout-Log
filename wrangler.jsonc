@@ -1,0 +1,11 @@
+// Cloudflare deploy config: a Worker that only serves the static build (no server code).
+// `npm run build` writes dist/; `npx wrangler deploy` uploads it. public/_headers sets the response headers.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "workout-log", // must match the project name in the Cloudflare dashboard
+  "compatibility_date": "2026-11-30",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}
