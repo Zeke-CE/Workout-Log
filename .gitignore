@@ -1,2 +1,9 @@
 # Do not publish
 RepDB_Exercise_Dataset.json
+
+node_modules/
+dist/
+.env.local
+dist-e2e/
+test-results/
+playwright-report/

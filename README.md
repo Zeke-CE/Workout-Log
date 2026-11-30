@@ -1,8 +1,59 @@
 # Workout Log
 
-Workout Log is a mobile-first static web app. It can run entirely in one
-browser, or use a Google Sheet through the Apps Script web app in
-[`backend/Code.gs`](backend/Code.gs).
+Workout Log is a mobile-first web app built with Vite and TypeScript. It can
+run entirely in one browser, or use a Google Sheet through the Apps Script web
+app in [`backend/Code.gs`](backend/Code.gs).
+
+## Development
+
+Needs Node 20 or newer (`.node-version` pins 22).
+
+```sh
+npm install
+npm run dev        # http://localhost:5173, hot reload
+npm run check      # typecheck + unit tests + end-to-end test
+npm run build      # production build in dist/
+```
+
+The dev server talks to the live Apps Script `API_URL` in
+[`src/config.ts`](src/config.ts). To work in browser-only mode instead, create
+`.env.local` with an empty value:
+
+```sh
+echo 'VITE_API_URL=' > .env.local
+```
+
+Where things live:
+
+| Path | What it holds |
+| --- | --- |
+| `index.html` | The page markup only. |
+| `src/main.ts` | Entry point: fonts, styles and the event wiring. |
+| `src/styles.css` | All styles. |
+| `src/config.ts`, `src/constants.ts`, `src/data/bank.ts` | Settings, shared constants and the built-in exercise list. |
+| `src/state.ts`, `src/ops.ts` | The data (`S`, `D`), local storage, and every data change (`applyOp`, `act`). |
+| `src/db.ts` | Talking to the database: sign-in, `sync`, `refresh`. |
+| `src/calc.ts`, `src/csv.ts` | Calculations (bests, volume, trends) and CSV import/export. |
+| `src/views/*.ts` | One file per tab (`train`, `build`, `history`, `trends`, `feed`), plus the muscle `map`, exercise `picker`, sub-set `tech` rows and tab switching (`nav`). |
+| `src/lib/` | Small DOM and date/number helpers. |
+| `tests/unit/` | Vitest unit tests. |
+| `tests/e2e/` | Playwright end-to-end tests (browser-only mode). |
+
+## Hosting
+
+Any static host works: deploy the `dist/` folder from `npm run build`.
+
+**Cloudflare** (the target host): Workers & Pages → Create → import this
+GitHub repository, with project name `workout-log`, build command
+`npm run build` and deploy command `npx wrangler deploy` (the defaults).
+[`wrangler.jsonc`](wrangler.jsonc) tells it to serve the `dist/` folder, and
+`public/_headers` sets the response headers. Every branch other than `main`
+gets a preview URL. Add the custom domain under the project's Settings →
+Domains & Routes.
+
+**GitHub Pages** (the current URL) is deployed by the `deploy-github-pages`
+job in `.github/workflows/ci.yml`. It needs Settings → Pages → Source set to
+"GitHub Actions", because the page must now be built before it is served.
 
 ## Intensity techniques (sub-sets)
 
@@ -149,17 +200,9 @@ see every post, applaud it and comment on it.
 
 ## Local/browser-only mode
 
-Open [`index.html`](index.html) directly, or serve this directory with any
-static web server. In browser-only mode, data is stored in that browser's
-local storage. Use the History tab to export CSV backups.
-
-For a local smoke test:
-
-```sh
-python3 -m http.server 8765
-```
-
-Then open <http://127.0.0.1:8765/>.
+Set `VITE_API_URL=` (empty) in `.env.local` and run `npm run dev`. In
+browser-only mode, data is stored in that browser's local storage. Use the
+History tab to export CSV backups.
 
 ## Google Sheets backend setup
 
@@ -211,10 +254,11 @@ endpoint.
 
 ### 4. Connect the static frontend
 
-In [`index.html`](index.html), set `API_URL` to the deployed `/exec` URL:
+In [`src/config.ts`](src/config.ts), set `PROD_API_URL` to the deployed
+`/exec` URL (or set `VITE_API_URL` in the build environment):
 
-```js
-const API_URL = 'https://script.google.com/macros/s/DEPLOYMENT_ID/exec';
+```ts
+const PROD_API_URL = 'https://script.google.com/macros/s/DEPLOYMENT_ID/exec';
 ```
 
 Do not commit a URL containing credentials or other secrets. The deployment
@@ -248,7 +292,7 @@ not need another configuration change.
 
 ### Updating a deployment for intensity techniques
 
-Do this before publishing the new `index.html`. An older backend still saves
+Do this before deploying the new frontend. An older backend still saves
 straight sets, but it rejects sub-set rows and drops the planned sub-sets of
 saved workouts.
 
@@ -257,11 +301,11 @@ saved workouts.
 2. Run `setup` once. It adds the `sub`, `technique`, `rest_s` and `rom`
    headers to `Lifts` and `techniques` to `Workouts`. Existing rows are kept.
 3. **Deploy → Manage deployments → Edit**, choose **New version**, deploy.
-4. Publish the new `index.html`.
+4. Deploy the new frontend.
 
 ### Updating a deployment for RIR
 
-Do this before publishing the new `index.html`. An older backend rejects any
+Do this before deploying the new frontend. An older backend rejects any
 set saved with an RIR rating.
 
 1. Paste the new [`backend/Code.gs`](backend/Code.gs) into the Apps Script
@@ -270,13 +314,13 @@ set saved with an RIR rating.
    Existing rows are kept. (The new backend reads the 13th column, so it needs
    `setup` before it can sync.)
 3. **Deploy → Manage deployments → Edit**, choose **New version**, deploy.
-4. Publish the new `index.html`.
+4. Deploy the new frontend.
 5. Check: save a set with RIR 1–2, reload, and confirm the grey 1–2 shows on
    that set next session and `1-2` is in the `rir` cell.
 
 ### Updating a deployment for the Feed
 
-Do this before publishing the new `index.html`. An older backend answers the
+Do this before deploying the new frontend. An older backend answers the
 Feed tab with "Unknown request." and rejects posts, applause and comments.
 
 1. Paste the new [`backend/Code.gs`](backend/Code.gs) into the Apps Script
@@ -284,7 +328,7 @@ Feed tab with "Unknown request." and rejects posts, applause and comments.
 2. Run `setup` once. It adds the `Posts`, `Reactions` and `Comments` tabs.
    Existing tabs and rows are kept.
 3. **Deploy → Manage deployments → Edit**, choose **New version**, deploy.
-4. Publish the new `index.html`.
+4. Deploy the new frontend.
 5. Check with two profiles: share a session from one, then from the other
    open Feed, applaud and comment; back on the first, the Feed tab shows a
    badge and the comment.
@@ -306,21 +350,17 @@ Feed tab with "Unknown request." and rejects posts, applause and comments.
 
 ## Validation
 
-There is currently no package manager or automated test suite. The useful
-smoke checks are:
+```sh
+npm run check
+```
+
+That runs the TypeScript check, the Vitest unit tests (`tests/unit/`) and the
+Playwright end-to-end test (`tests/e2e/`, browser-only mode against a
+production build). GitHub Actions runs the same on every push and pull request,
+plus a syntax check of the backend:
 
 ```sh
-python3 - <<'PY'
-from pathlib import Path
-import re
-
-html = Path("index.html").read_text()
-scripts = re.findall(r"<script(?:\s[^>]*)?>(.*?)</script>", html, re.S | re.I)
-Path("/tmp/workout-log-inline.js").write_text("\n".join(scripts))
-PY
-node --check /tmp/workout-log-inline.js
-cp backend/Code.gs /tmp/workout-log-Code.js
-node --check /tmp/workout-log-Code.js
+cp backend/Code.gs /tmp/workout-log-Code.js && node --check /tmp/workout-log-Code.js
 ```
 
 The Apps Script backend still needs one real deployment test because
