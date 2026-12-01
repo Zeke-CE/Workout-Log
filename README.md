@@ -359,7 +359,9 @@ Feed tab with "Unknown request." and rejects posts, applause and comments.
 npm run check
 ```
 
-That runs the TypeScript check, the Vitest unit tests (`tests/unit/`) and the
+That runs the TypeScript check (strict for `shared/`), the Vitest unit tests
+(`tests/unit/`, including `parity.test.ts`, which fails if `backend/Code.gs`
+and `shared/` disagree on a constant or a validation rule) and the
 Playwright end-to-end test (`tests/e2e/`, browser-only mode against a
 production build). GitHub Actions runs the same on every push and pull request,
 plus a syntax check of the backend:

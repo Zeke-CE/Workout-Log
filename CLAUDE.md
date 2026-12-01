@@ -8,6 +8,7 @@ A mobile-first workout log. The frontend is Vite + TypeScript with plain DOM cod
 
 - `index.html`: markup only. `src/main.ts` is the entry (fonts, `styles.css`, event wiring, startup).
 - `src/`: the app, split by the old section markers. `config.ts` (`API_URL`, `REMOTE`), `constants.ts`, `data/bank.ts` (`BANK`, `MUSCLES`, `EQUIP`), `state.ts` (`S`, `D`, `session`, storage), `ops.ts` (`applyOp`, `act`, `reindex`, `ALL`/`BY`), `db.ts` (`api`, `sync`, `refresh`, sign-in), `calc.ts`, `csv.ts`, `sheet.ts`, `lib/dom.ts` (`$`, `h`, `say`), `lib/util.ts`, and `views/` (one file per tab plus `map`, `picker`, `tech`, `nav` with `setView`).
+- `shared/`: code the page and the server both use, checked strictly (`shared/tsconfig.json`). `constants.ts` (`MUSCLES`, `FINE`, `EQUIP`, `MECHANICS`, `TECHNIQUES`, `SUB`, `RIRS`/`RIR_RE`, `FORMULA_START`, `MAX`, `ID`), `types.ts` (row shapes, `Op`), `validate.ts` (TS port of the `clean*` validators in `Code.gs`, same rules and messages). Imports inside `shared/` use `.ts` extensions so Deno (Supabase Edge Functions) can load them.
 - `backend/Code.gs`: a Google Apps Script web app bound to a Google Sheet, which serves as the database. `backend/appsscript.json` is its manifest (V8 runtime).
 
 Hosting: Cloudflare Workers static assets (`wrangler.jsonc`, serves `dist/`) at https://failmr.com, built by Cloudflare on every push (branches get preview URLs). The old GitHub Pages URL is still deployed by CI with a "moved" notice (`#moved`, shown on `github.io` hosts). Never set a custom domain in GitHub Pages settings.
@@ -56,7 +57,7 @@ Lift rows are arrays: `LIFT_COLS = [date, workout, exercise, set, reps, weight, 
 - `doPost` dispatches on `req.action`, one of `signup`, `login` or `sync`. Auth uses a signed token (`tokenFor`/`whoIs`) whose secret is kept in Script Properties. Profiles store a salt and a passcode hash.
 - `setup()` is safe to rerun. It creates or repairs headers and keeps existing rows, so new columns are added by extending `TABS` and running `setup`.
 - All input passes through the `clean*`/`label` validators, which enforce the limits in `MAX`. Strings that start with `= + - @` are escaped (`FORMULA_START`) to prevent formula injection. The frontend applies the same check when it exports CSV.
-- `MUSCLES`, `EQUIP`, `MECHANICS`, `TECHNIQUES`, `SUB` and the RIR scale (`RIRS`, `RIR_RE`) are duplicated in `src/` and `Code.gs` and must stay in sync. `FINE` in `Code.gs` must match the keys of `XWALK` in `src/views/map.ts`: these are the exact muscles an added exercise stores (`ex.fine = [primary, secondary]`, the `Primary_muscles`/`Secondary_muscles` columns). Its muscle groups (`primary`/`secondary`) are derived from them by the form.
+- Apps Script can't import, so `Code.gs` keeps its own copies of the `shared/` constants and validators. `tests/unit/parity.test.ts` runs `Code.gs` in a sandbox and fails if any constant or any validator result/message differs, so change both together. It also checks that `XWALK` keys (`src/views/map.ts`) equal `FINE` and `TECH` keys equal `TECHNIQUES`. `FINE` is the list of exact muscles an added exercise stores (`ex.fine = [primary, secondary]`, the `Primary_muscles`/`Secondary_muscles` columns). Its muscle groups (`primary`/`secondary`) are derived from them by the form.
 
 ### Constraints
 

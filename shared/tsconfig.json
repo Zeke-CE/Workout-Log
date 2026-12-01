@@ -1,0 +1,6 @@
+{
+  // shared/ is checked strictly: it is the code the server runs too.
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "strict": true, "noImplicitAny": true, "noUnusedLocals": true, "types": [] },
+  "include": ["."]
+}
