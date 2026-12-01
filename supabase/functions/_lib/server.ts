@@ -76,13 +76,5 @@ export function liftRow(r: LiftRecord): LiftRow {
   return (tech ? [...base, ...tech] : [...base]) as LiftRow;
 }
 
-/** A checked page row as a table row. row_key is the row as JSON, the exact-repeat check both sides use. */
-export function liftRecord(row: LiftRow, user_id: string) {
-  const [date, workout, exercise, set_no, reps, weight, notes, sub = '', technique = '', rest_s = '', rom = '', rir = ''] = row as unknown[];
-  const opt = <T>(v: T) => (v === '' ? null : v);
-  return { user_id, date, workout, exercise, set_no, reps, weight, notes, sub: opt(sub), technique: opt(technique),
-    rest_s: opt(rest_s), rom: opt(rom), rir: opt(rir), row_key: JSON.stringify(row) };
-}
-
 export const iso = (t: string) => new Date(t).toISOString();
 export type { SupabaseClient };

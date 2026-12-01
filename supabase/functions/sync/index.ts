@@ -5,7 +5,8 @@ import { MAX } from '../../../shared/constants.ts';
 import { cleanBw, cleanExercise, cleanLift, cleanPost, cleanRows, cleanWorkouts, fail, isDate, label, ValidationError } from '../../../shared/validate.ts';
 import { ID } from '../../../shared/constants.ts';
 import type { BwRow, LiftRow } from '../../../shared/types.ts';
-import { iso, LIFT_FIELDS, liftRecord, liftRow, must, readAll, serve, type LiftRecord, type SupabaseClient } from '../_lib/server.ts';
+import { bwRecord, liftRecord } from '../../../shared/rows.ts';
+import { iso, LIFT_FIELDS, liftRow, must, readAll, serve, type LiftRecord, type SupabaseClient } from '../_lib/server.ts';
 
 serve(async (req, db, me) => {
   const ops = Array.isArray(req.ops) ? req.ops : [];
@@ -24,7 +25,7 @@ serve(async (req, db, me) => {
 
   const apply: Record<string, (op: Record<string, any>) => Promise<void>> = {
     lifts: op => addRows('lifts', cleanRows(op.rows, cleanLift).map(r => liftRecord(r, me))),
-    bw: op => addRows('body_weight', cleanRows(op.rows, cleanBw).map(r => ({ user_id: me, date: r[0], weight: r[1], row_key: JSON.stringify(r) }))),
+    bw: op => addRows('body_weight', cleanRows(op.rows, cleanBw).map(r => bwRecord(r, me))),
     workouts: async op => {
       const ws = cleanWorkouts(op.workouts);
       must(await db.from('workout_items').delete().eq('user_id', me));

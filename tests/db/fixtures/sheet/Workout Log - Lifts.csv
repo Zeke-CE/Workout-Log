@@ -1,0 +1,9 @@
+profile,date,workout,exercise,set,reps,weight_lb,notes,sub,technique,rest_s,rom,rir
+Alice,2026-10-01,Push,Bench Press,1,8,135,,,,,,
+Alice,2026-10-01,Push,Bench Press,2,6,145,"felt ""heavy"", ok",,,,,2
+Alice,2026-10-01,Push,Bench Press,2,4,100,,2.1,drop,0,,
+Alice,10/3/2026,Pull,Row,1,10,95.5,,,,,,F
+Alice,2026-10-04,Pull,Row,,10,95,,,,,,
+alice,2026-10-05,Pull,Row,1,10,95.5,,,,,,
+Bob,2026-10-02,Legs,Squat,1,5,225,,,,,,1-2
+Carol,2026-10-02,Legs,Squat,1,5,100,,,,,,

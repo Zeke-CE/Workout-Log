@@ -13,5 +13,5 @@
     "resolveJsonModule": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["src", "shared", "tests", "vite.config.ts"]
+  "include": ["src", "shared", "scripts", "tests", "vite.config.ts"]
 }

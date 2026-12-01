@@ -1,0 +1,3 @@
+id,post_id,profile,created,text
+fixturecomment1,fixturepost1,Bob,2026-10-01T19:05:00.000Z,Nice
+fixturecomment2,fixturepost1,Carol,2026-10-01T19:06:00.000Z,Hi
