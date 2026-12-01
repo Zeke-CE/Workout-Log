@@ -1,5 +1,5 @@
 // feed: everyone's shared sessions, newest first, MAX.feed at a time, read while the Feed tab is open.
-// The same contract as feed() in backend/Code.gs. req.before = the `created` of the last post already shown;
+// req.before = the `created` of the last post already shown;
 // req.week = the page's Monday (yyyy-mm-dd), for the "this week" summary. Set notes are sent only when the post shares
 // them, and body weight never is (feed_sets in the migration enforces both).
 import { MAX } from '../../../shared/constants.ts';

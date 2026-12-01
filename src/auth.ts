@@ -1,5 +1,5 @@
-// Signing in with Supabase Auth (VITE_BACKEND=supabase): email and password, email confirmation, forgot password,
-// and calling the Edge Functions as the signed-in person. The Apps Script sign-in (profile + passcode) stays in db.ts.
+// Signing in with Supabase Auth: email and password, email confirmation, forgot password,
+// and calling the Edge Functions as the signed-in person.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { SUPABASE_KEY, SUPABASE_URL } from './config';
 import { SKEY } from './constants';
@@ -7,7 +7,7 @@ import { $, h, say } from './lib/dom';
 import { msgOf } from './lib/util';
 
 let client: SupabaseClient | null = null;
-/** The Supabase client, loaded on first use so the Apps Script build doesn't carry it. */
+/** The Supabase client, loaded on first use so the browser-only build doesn't carry it. */
 export async function sb(): Promise<SupabaseClient> {
   if (!client) {
     const { createClient } = await import('@supabase/supabase-js');
@@ -21,7 +21,7 @@ export async function sb(): Promise<SupabaseClient> {
 
 const fail = (message: string, code: string) => Object.assign(new Error(message), { code });
 
-/** Calls an Edge Function (sync, feed, account) as the signed-in person. Same reply shape as the Apps Script backend. */
+/** Calls an Edge Function (sync, feed, account) as the signed-in person. Replies are `{ ok: true, ... }`, or an error with a `code`. */
 export async function callFunction(action: string, body: Record<string, unknown>) {
   const { data } = await (await sb()).auth.getSession(); // refreshes the token when it is about to expire
   if (!data.session) throw fail('Please sign in again.', 'auth');
@@ -45,7 +45,7 @@ export async function callFunction(action: string, body: Record<string, unknown>
   return o;
 }
 
-type Who = { profile: string; token: string; uid: string };
+type Who = { profile: string; uid: string };
 
 /** Who is signed in, or null. Uses the copy saved at the last sign-in when it matches, so the app opens offline. */
 async function whoIs(c: SupabaseClient): Promise<Who | null> {
@@ -54,11 +54,11 @@ async function whoIs(c: SupabaseClient): Promise<Who | null> {
   const uid = data.session.user.id;
   try {
     const saved = JSON.parse(localStorage.getItem(SKEY) || 'null');
-    if (saved && saved.uid === uid && typeof saved.profile === 'string') return { profile: saved.profile, token: '', uid };
+    if (saved && saved.uid === uid && typeof saved.profile === 'string') return { profile: saved.profile, uid };
   } catch { /* unreadable or blocked: ask the database */ }
   const { data: p, error } = await c.from('profiles').select('handle').eq('id', uid).single();
   if (error) throw new Error(error.message);
-  return { profile: p.handle, token: '', uid };
+  return { profile: p.handle, uid };
 }
 
 // ---------- The sign-in screen ----------

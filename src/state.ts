@@ -12,7 +12,7 @@ export const blank = (): Store => ({ lifts: [], bw: [], workouts: [], exercises:
 export let S = blank();     // lifts rows follow LIFT_COLS, bw rows follow BW_COLS; exercises = the added ones; outbox = changes the database has not confirmed
 export let D = null;        // the workout being logged, kept across reloads
 let canStore = true; // false = never write (storage blocked, or saved data unreadable and left untouched)
-export let session = null;  // { profile, token } once signed in to the database
+export let session = null;  // { profile, uid } once signed in to the database
 // ES modules can't assign another module's variables, so the modules that replace these use the setters.
 export const setS = v => { S = v; };
 export const setD = v => { D = v; };

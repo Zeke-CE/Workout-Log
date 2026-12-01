@@ -1,0 +1,935 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`validators > cleanBw 1`] = `
+[
+  [
+    "[["2026-11-30",180]]",
+    {
+      "ok": [
+        "2026-11-30",
+        180,
+      ],
+    },
+  ],
+  [
+    "[["2026-11-30",180.4]]",
+    {
+      "ok": [
+        "2026-11-30",
+        180.4,
+      ],
+    },
+  ],
+  [
+    "[["2026-11-30",9999]]",
+    {
+      "ok": [
+        "2026-11-30",
+        9999,
+      ],
+    },
+  ],
+  [
+    "[["2026-11-30",0.1]]",
+    {
+      "ok": [
+        "2026-11-30",
+        0.1,
+      ],
+    },
+  ],
+  [
+    "[["2026-11-30",0]]",
+    {
+      "error": "Body weight "0" is not a positive number.",
+    },
+  ],
+  [
+    "[["2026-11-30","180"]]",
+    {
+      "error": "Body weight "180" is not a positive number.",
+    },
+  ],
+  [
+    "[["2026-11-30"]]",
+    {
+      "error": "A body-weight row does not have 2 values.",
+    },
+  ],
+  [
+    "[["30/11/2026",180]]",
+    {
+      "error": ""30/11/2026" is not a yyyy-mm-dd date.",
+    },
+  ],
+  [
+    "[["2026-11-30",10000]]",
+    {
+      "error": "Body weight "10000" is not a positive number.",
+    },
+  ],
+]
+`;
+
+exports[`validators > cleanExercise 1`] = `
+[
+  [
+    "[{"name":"  Cable   Fly ","primary":["chest","chest"],"secondary":["chest","shoulders"],"equipment":"cable","mechanic":"isolation"}]",
+    {
+      "ok": {
+        "equipment": "cable",
+        "mechanic": "isolation",
+        "name": "Cable Fly",
+        "primary": [
+          "chest",
+        ],
+        "secondary": [
+          "shoulders",
+        ],
+      },
+    },
+  ],
+  [
+    "[{"name":"Row","primary":["lats"],"secondary":[],"equipment":"cable","mechanic":"","fine":[["latissimus_dorsi","latissimus_dorsi"],["latissimus_dorsi","rhomboids"]]}]",
+    {
+      "ok": {
+        "equipment": "cable",
+        "fine": [
+          [
+            "latissimus_dorsi",
+          ],
+          [
+            "rhomboids",
+          ],
+        ],
+        "mechanic": "",
+        "name": "Row",
+        "primary": [
+          "lats",
+        ],
+        "secondary": [],
+      },
+    },
+  ],
+  [
+    "[{"name":"Row","primary":[],"secondary":[],"equipment":"cable","mechanic":""}]",
+    {
+      "error": ""Row" needs at least one primary muscle.",
+    },
+  ],
+  [
+    "[{"name":"Row","primary":["wings"],"secondary":[],"equipment":"cable","mechanic":""}]",
+    {
+      "error": "Primary muscles for "Row" are not from the muscle list.",
+    },
+  ],
+  [
+    "[{"name":"Row","primary":["lats"],"secondary":[],"equipment":"rope","mechanic":""}]",
+    {
+      "error": "Equipment for "Row" is not from the equipment list.",
+    },
+  ],
+  [
+    "[{"name":"Row","primary":["lats"],"secondary":[],"equipment":"cable","mechanic":"hybrid"}]",
+    {
+      "error": "Mechanic for "Row" must be compound, isolation or blank.",
+    },
+  ],
+  [
+    "[{"name":"Row","primary":["lats"],"secondary":[],"equipment":"cable","mechanic":"","fine":[[],[]]}]",
+    {
+      "error": "The exact muscles for "Row" must be from the muscle list, with at least one primary.",
+    },
+  ],
+  [
+    "[{"name":"Row","primary":["lats"],"secondary":[],"equipment":"cable","mechanic":"","fine":[["wing"],[]]}]",
+    {
+      "error": "The exact muscles for "Row" must be from the muscle list, with at least one primary.",
+    },
+  ],
+  [
+    "[null]",
+    {
+      "error": "Exercise name is missing.",
+    },
+  ],
+  [
+    "[{"name":"","primary":["lats"]}]",
+    {
+      "error": "Exercise name is missing.",
+    },
+  ],
+]
+`;
+
+exports[`validators > cleanLift 1`] = `
+[
+  [
+    "[["2026-11-30","Push","Bench",1,8,100,""]]",
+    {
+      "ok": [
+        "2026-11-30",
+        "Push",
+        "Bench",
+        1,
+        8,
+        100,
+        "",
+      ],
+    },
+  ],
+  [
+    "[["2026-11-30","Push","Bench",1,8,100,"  a note  "]]",
+    {
+      "ok": [
+        "2026-11-30",
+        "Push",
+        "Bench",
+        1,
+        8,
+        100,
+        "a note",
+      ],
+    },
+  ],
+  [
+    "[["2026-11-30"," Push "," Bench ",2,10,0,""]]",
+    {
+      "ok": [
+        "2026-11-30",
+        "Push",
+        "Bench",
+        2,
+        10,
+        0,
+        "",
+      ],
+    },
+  ],
+  [
+    "[["2026-11-30","Push","Bench",1,8,100,"","1","drop","",""]]",
+    {
+      "ok": [
+        "2026-11-30",
+        "Push",
+        "Bench",
+        1,
+        8,
+        100,
+        "",
+        "1",
+        "drop",
+        "",
+        "",
+      ],
+    },
+  ],
+  [
+    "[["2026-11-30","Push","Bench",1,8,100,"","2.1","partial","",0.5]]",
+    {
+      "ok": [
+        "2026-11-30",
+        "Push",
+        "Bench",
+        1,
+        8,
+        100,
+        "",
+        "2.1",
+        "partial",
+        "",
+        0.5,
+      ],
+    },
+  ],
+  [
+    "[["2026-11-30","Push","Bench",1,8,100,"","1","myo",20,""]]",
+    {
+      "ok": [
+        "2026-11-30",
+        "Push",
+        "Bench",
+        1,
+        8,
+        100,
+        "",
+        "1",
+        "myo",
+        20,
+        "",
+      ],
+    },
+  ],
+  [
+    "[["2026-11-30","Push","Bench",1,8,100,"","","","","","1-2"]]",
+    {
+      "ok": [
+        "2026-11-30",
+        "Push",
+        "Bench",
+        1,
+        8,
+        100,
+        "",
+        "",
+        "",
+        "",
+        "",
+        "1-2",
+      ],
+    },
+  ],
+  [
+    "[["2026-11-30","Push","Bench",1,8,100,"","","","","","F"]]",
+    {
+      "ok": [
+        "2026-11-30",
+        "Push",
+        "Bench",
+        1,
+        8,
+        100,
+        "",
+        "",
+        "",
+        "",
+        "",
+        "F",
+      ],
+    },
+  ],
+  [
+    "[["2026-11-30","Push","Bench",1,8,100,"","1","drop","","","0"]]",
+    {
+      "ok": [
+        "2026-11-30",
+        "Push",
+        "Bench",
+        1,
+        8,
+        100,
+        "",
+        "1",
+        "drop",
+        "",
+        "",
+        "0",
+      ],
+    },
+  ],
+  [
+    "[["2026-11-30","Push","Bench",99,9999,99999,""]]",
+    {
+      "ok": [
+        "2026-11-30",
+        "Push",
+        "Bench",
+        99,
+        9999,
+        99999,
+        "",
+      ],
+    },
+  ],
+  [
+    "[["2026-11-30","Push","Bench",100,8,100,""]]",
+    {
+      "error": "Set "100" is not a whole number, 1 or more.",
+    },
+  ],
+  [
+    "[["2026-11-30","Push","Bench",1,10000,100,""]]",
+    {
+      "error": "Reps "10000" is not a whole number, 1 or more.",
+    },
+  ],
+  [
+    "[["2026-11-30","Push","Bench",1,8,100000,""]]",
+    {
+      "error": "Weight "100000" is not a number, 0 or more.",
+    },
+  ],
+  [
+    "[["2026-11-30","Push","Bench",1,8,100,"","9.9.9","myo",3600,""]]",
+    {
+      "ok": [
+        "2026-11-30",
+        "Push",
+        "Bench",
+        1,
+        8,
+        100,
+        "",
+        "9.9.9",
+        "myo",
+        3600,
+        "",
+      ],
+    },
+  ],
+  [
+    "[["2026-11-30","Push","Bench",1,8,100,"","1","myo",3601,""]]",
+    {
+      "error": "Rest "3601" is not a number of seconds.",
+    },
+  ],
+  [
+    "[["2026-11-30","Push","Bench",1,8,100,"","1","partial","",0.01]]",
+    {
+      "ok": [
+        "2026-11-30",
+        "Push",
+        "Bench",
+        1,
+        8,
+        100,
+        "",
+        "1",
+        "partial",
+        "",
+        0.01,
+      ],
+    },
+  ],
+  [
+    "[["2026-11-30","Push","Bench",1,8,100,"","1","partial","",0]]",
+    {
+      "error": "Range of motion "0" is not a share of the range, up to 1.",
+    },
+  ],
+  [
+    "[["2026-11-30","Push","Bench",1,8,100,"","1","partial","",1]]",
+    {
+      "ok": [
+        "2026-11-30",
+        "Push",
+        "Bench",
+        1,
+        8,
+        100,
+        "",
+        "1",
+        "partial",
+        "",
+        1,
+      ],
+    },
+  ],
+  [
+    "[["2026-11-30","Push","Bench",1,8,100]]",
+    {
+      "error": "A set row does not have 7, 11 or 12 values.",
+    },
+  ],
+  [
+    "[null]",
+    {
+      "error": "A set row does not have 7, 11 or 12 values.",
+    },
+  ],
+  [
+    "["x"]",
+    {
+      "error": "A set row does not have 7, 11 or 12 values.",
+    },
+  ],
+  [
+    "[["2026-02-30","Push","Bench",1,8,100,""]]",
+    {
+      "error": ""2026-02-30" is not a yyyy-mm-dd date.",
+    },
+  ],
+  [
+    "[["2026-11-30","Push","",1,8,100,""]]",
+    {
+      "error": "Exercise is missing.",
+    },
+  ],
+  [
+    "[["2026-11-30","Push","Bench",0,8,100,""]]",
+    {
+      "error": "Set "0" is not a whole number, 1 or more.",
+    },
+  ],
+  [
+    "[["2026-11-30","Push","Bench",1,8.5,100,""]]",
+    {
+      "error": "Reps "8.5" is not a whole number, 1 or more.",
+    },
+  ],
+  [
+    "[["2026-11-30","Push","Bench",1,8,-5,""]]",
+    {
+      "error": "Weight "-5" is not a number, 0 or more.",
+    },
+  ],
+  [
+    "[["2026-11-30","Push","Bench",1,8,"100",""]]",
+    {
+      "error": "Weight "100" is not a number, 0 or more.",
+    },
+  ],
+  [
+    "[["2026-11-30","Push","xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",1,8,100,""]]",
+    {
+      "error": "Exercise is longer than 80 characters.",
+    },
+  ],
+  [
+    "[["2026-11-30","Push","Bench",1,8,100,"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"]]",
+    {
+      "error": "Notes is longer than 500 characters.",
+    },
+  ],
+  [
+    "[["2026-11-30","Push","Bench",1,8,100,"","1","superset","",""]]",
+    {
+      "error": "Technique "superset" at "1" is not a sub-set this log knows.",
+    },
+  ],
+  [
+    "[["2026-11-30","Push","Bench",1,8,100,"","1.1.1.1","drop","",""]]",
+    {
+      "error": "Technique "drop" at "1.1.1.1" is not a sub-set this log knows.",
+    },
+  ],
+  [
+    "[["2026-11-30","Push","Bench",1,8,100,"","1","myo",4000,""]]",
+    {
+      "error": "Rest "4000" is not a number of seconds.",
+    },
+  ],
+  [
+    "[["2026-11-30","Push","Bench",1,8,100,"","1","partial","",1.5]]",
+    {
+      "error": "Range of motion "1.5" is not a share of the range, up to 1.",
+    },
+  ],
+  [
+    "[["2026-11-30","Push","Bench",1,8,100,"","","","","","2-1"]]",
+    {
+      "error": "Reps in reserve "2-1" is not F, 0 to 10, or a range such as 1-2.",
+    },
+  ],
+  [
+    "[["2026-11-30","Push","Bench",1,8,100,"","","","","","11"]]",
+    {
+      "error": "Reps in reserve "11" is not F, 0 to 10, or a range such as 1-2.",
+    },
+  ],
+  [
+    "[["2026-11-30","Push","Bench",1,8,100,"",1,"drop","",""]]",
+    {
+      "error": "Technique "drop" at "1" is not a sub-set this log knows.",
+    },
+  ],
+]
+`;
+
+exports[`validators > cleanPost 1`] = `
+[
+  [
+    "[{"id":"abc12345","date":"2026-11-30","workout":"Push","caption":" hi ","rpe":8,"notes_on":true,"stats":{"sets":12,"sub":2,"load":5400.4,"bests":1,"hi":["New best: Bench 100 × 8"],"mus":[["chest",6.3],["triceps",3]]}}]",
+    {
+      "ok": {
+        "caption": "hi",
+        "date": "2026-11-30",
+        "id": "abc12345",
+        "notes_on": true,
+        "rpe": 8,
+        "stats": {
+          "bests": 1,
+          "hi": [
+            "New best: Bench 100 × 8",
+          ],
+          "load": 5400,
+          "mus": [
+            [
+              "chest",
+              6.5,
+            ],
+            [
+              "triceps",
+              3,
+            ],
+          ],
+          "sets": 12,
+          "sub": 2,
+        },
+        "workout": "Push",
+      },
+    },
+  ],
+  [
+    "[{"id":"abc12345","date":"2026-11-30","workout":"Push","rpe":"","stats":{"sets":12,"sub":2,"load":5400.4,"bests":1,"hi":["New best: Bench 100 × 8"],"mus":[["chest",6.3],["triceps",3]]}}]",
+    {
+      "ok": {
+        "caption": "",
+        "date": "2026-11-30",
+        "id": "abc12345",
+        "notes_on": false,
+        "rpe": "",
+        "stats": {
+          "bests": 1,
+          "hi": [
+            "New best: Bench 100 × 8",
+          ],
+          "load": 5400,
+          "mus": [
+            [
+              "chest",
+              6.5,
+            ],
+            [
+              "triceps",
+              3,
+            ],
+          ],
+          "sets": 12,
+          "sub": 2,
+        },
+        "workout": "Push",
+      },
+    },
+  ],
+  [
+    "[{"id":"abc12345","date":"2026-11-30","workout":"Push","rpe":null,"notes_on":"yes","stats":{"sets":12,"sub":2,"load":5400.4,"bests":1,"hi":["New best: Bench 100 × 8"],"mus":[["chest",6.3],["triceps",3]]}}]",
+    {
+      "ok": {
+        "caption": "",
+        "date": "2026-11-30",
+        "id": "abc12345",
+        "notes_on": false,
+        "rpe": "",
+        "stats": {
+          "bests": 1,
+          "hi": [
+            "New best: Bench 100 × 8",
+          ],
+          "load": 5400,
+          "mus": [
+            [
+              "chest",
+              6.5,
+            ],
+            [
+              "triceps",
+              3,
+            ],
+          ],
+          "sets": 12,
+          "sub": 2,
+        },
+        "workout": "Push",
+      },
+    },
+  ],
+  [
+    "[{"id":"ABC","date":"2026-11-30","workout":"Push","stats":{"sets":12,"sub":2,"load":5400.4,"bests":1,"hi":["New best: Bench 100 × 8"],"mus":[["chest",6.3],["triceps",3]]}}]",
+    {
+      "error": "A post id is not valid.",
+    },
+  ],
+  [
+    "[{"id":"abc12345","date":"today","workout":"Push","stats":{"sets":12,"sub":2,"load":5400.4,"bests":1,"hi":["New best: Bench 100 × 8"],"mus":[["chest",6.3],["triceps",3]]}}]",
+    {
+      "error": ""today" is not a yyyy-mm-dd date.",
+    },
+  ],
+  [
+    "[{"id":"abc12345","date":"2026-11-30","workout":"Push","rpe":11,"stats":{"sets":12,"sub":2,"load":5400.4,"bests":1,"hi":["New best: Bench 100 × 8"],"mus":[["chest",6.3],["triceps",3]]}}]",
+    {
+      "error": "Effort must be a whole number from 1 to 10.",
+    },
+  ],
+  [
+    "[{"id":"abc12345","date":"2026-11-30","workout":"Push","caption":"ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","stats":{"sets":12,"sub":2,"load":5400.4,"bests":1,"hi":["New best: Bench 100 × 8"],"mus":[["chest",6.3],["triceps",3]]}}]",
+    {
+      "error": "Caption is longer than 280 characters.",
+    },
+  ],
+]
+`;
+
+exports[`validators > cleanRows 1`] = `
+[
+  {
+    "ok": [
+      [
+        "2026-11-30",
+        1,
+      ],
+    ],
+  },
+  {
+    "error": "Too many rows in one change.",
+  },
+]
+`;
+
+exports[`validators > cleanStats 1`] = `
+[
+  [
+    "[{"sets":12,"sub":2,"load":5400.4,"bests":1,"hi":["New best: Bench 100 × 8"],"mus":[["chest",6.3],["triceps",3]]}]",
+    {
+      "ok": {
+        "bests": 1,
+        "hi": [
+          "New best: Bench 100 × 8",
+        ],
+        "load": 5400,
+        "mus": [
+          [
+            "chest",
+            6.5,
+          ],
+          [
+            "triceps",
+            3,
+          ],
+        ],
+        "sets": 12,
+        "sub": 2,
+      },
+    },
+  ],
+  [
+    "[{"sets":12,"sub":2,"load":5400.4,"bests":1,"hi":[],"mus":[]}]",
+    {
+      "ok": {
+        "bests": 1,
+        "hi": [],
+        "load": 5400,
+        "mus": [],
+        "sets": 12,
+        "sub": 2,
+      },
+    },
+  ],
+  [
+    "[null]",
+    {
+      "error": "The post's stats are not valid.",
+    },
+  ],
+  [
+    "[{"sets":-1,"sub":2,"load":5400.4,"bests":1,"hi":["New best: Bench 100 × 8"],"mus":[["chest",6.3],["triceps",3]]}]",
+    {
+      "error": "The post's stats are not valid.",
+    },
+  ],
+  [
+    "[{"sets":12,"sub":2,"load":null,"bests":1,"hi":["New best: Bench 100 × 8"],"mus":[["chest",6.3],["triceps",3]]}]",
+    {
+      "error": "The post's stats are not valid.",
+    },
+  ],
+  [
+    "[{"sets":12,"sub":2,"load":5400.4,"bests":1,"hi":["x","x","x","x","x"],"mus":[["chest",6.3],["triceps",3]]}]",
+    {
+      "error": "The post's stats are not valid.",
+    },
+  ],
+  [
+    "[{"sets":12,"sub":2,"load":5400.4,"bests":1,"hi":["New best: Bench 100 × 8"],"mus":[["wings",1]]}]",
+    {
+      "error": "The post's muscle counts are not valid.",
+    },
+  ],
+  [
+    "[{"sets":12,"sub":2,"load":5400.4,"bests":1,"hi":["New best: Bench 100 × 8"],"mus":[["chest",1000]]}]",
+    {
+      "error": "The post's muscle counts are not valid.",
+    },
+  ],
+  [
+    "[{"sets":12,"sub":2,"load":5400.4,"bests":1,"hi":[""],"mus":[["chest",6.3],["triceps",3]]}]",
+    {
+      "error": "A highlight is missing.",
+    },
+  ],
+]
+`;
+
+exports[`validators > cleanTech 1`] = `
+[
+  [
+    "[[],1]",
+    {
+      "ok": [],
+    },
+  ],
+  [
+    "[[{"t":"drop","kids":[{"t":"partial"}]}],1]",
+    {
+      "ok": [
+        {
+          "kids": [
+            {
+              "kids": [],
+              "t": "partial",
+            },
+          ],
+          "t": "drop",
+        },
+      ],
+    },
+  ],
+  [
+    "[[{"t":"drop","extra":1}],1]",
+    {
+      "ok": [
+        {
+          "kids": [],
+          "t": "drop",
+        },
+      ],
+    },
+  ],
+  [
+    "[[{"t":"nope"}],1]",
+    {
+      "error": "A planned technique is not one this log knows.",
+    },
+  ],
+  [
+    "[[{"t":"drop"},{"t":"drop"},{"t":"drop"},{"t":"drop"},{"t":"drop"},{"t":"drop"},{"t":"drop"},{"t":"drop"},{"t":"drop"},{"t":"drop"}],1]",
+    {
+      "error": "A planned technique is not valid.",
+    },
+  ],
+  [
+    "[[{"t":"drop","kids":[{"t":"drop","kids":[{"t":"drop","kids":[{"t":"drop"}]}]}]}],1]",
+    {
+      "error": "A planned technique is not valid.",
+    },
+  ],
+  [
+    "["x",1]",
+    {
+      "error": "A planned technique is not valid.",
+    },
+  ],
+]
+`;
+
+exports[`validators > cleanWorkouts 1`] = `
+[
+  [
+    "[[{"name":" Push ","items":[{"ex":"Bench","sets":3},{"ex":"Fly","sets":2,"tech":[{"t":"drop"}]}]}]]",
+    {
+      "ok": [
+        {
+          "items": [
+            {
+              "ex": "Bench",
+              "sets": 3,
+              "tech": [],
+            },
+            {
+              "ex": "Fly",
+              "sets": 2,
+              "tech": [
+                {
+                  "kids": [],
+                  "t": "drop",
+                },
+              ],
+            },
+          ],
+          "name": "Push",
+        },
+      ],
+    },
+  ],
+  [
+    "[[]]",
+    {
+      "ok": [],
+    },
+  ],
+  [
+    "[[{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"a","items":[{"ex":"y","sets":1}]}]]",
+    {
+      "error": "Two workouts are named "a".",
+    },
+  ],
+  [
+    "[[{"name":"A","items":[]}]]",
+    {
+      "error": ""A" needs 1 to 40 exercises.",
+    },
+  ],
+  [
+    "[[{"name":"A","items":[{"ex":"x","sets":11}]}]]",
+    {
+      "error": ""A" has an exercise without 1 to 10 sets.",
+    },
+  ],
+  [
+    "[[{"name":"","items":[{"ex":"x","sets":1}]}]]",
+    {
+      "error": "Workout name is missing.",
+    },
+  ],
+  [
+    "[[null]]",
+    {
+      "error": "Workout name is missing.",
+    },
+  ],
+  [
+    "["x"]",
+    {
+      "error": "Too many workouts.",
+    },
+  ],
+  [
+    "[[{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]},{"name":"A","items":[{"ex":"x","sets":1}]}]]",
+    {
+      "error": "Too many workouts.",
+    },
+  ],
+]
+`;
+
+exports[`validators > isDate and label 1`] = `
+[
+  true,
+  true,
+  false,
+  false,
+  false,
+  false,
+  false,
+]
+`;
+
+exports[`validators > isDate and label 2`] = `
+[
+  [
+    "[" x ","Name",5]",
+    {
+      "ok": "x",
+    },
+  ],
+  [
+    "["","Name",5,true]",
+    {
+      "error": "Name is missing.",
+    },
+  ],
+  [
+    "["toolong","Name",5]",
+    {
+      "error": "Name is longer than 5 characters.",
+    },
+  ],
+  [
+    "[3,"Name",5]",
+    {
+      "error": "Name is missing.",
+    },
+  ],
+]
+`;

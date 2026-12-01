@@ -1,5 +1,5 @@
 // sync: applies the changes the page queued (at most MAX.ops), then sends back the person's whole data set.
-// The same contract as sync() in backend/Code.gs: a change that fails its checks comes back in `rejected` (with the reason)
+// A change that fails its checks comes back in `rejected` (with the reason)
 // and is skipped, so it can't block the changes queued behind it. Any other failure is a server error and the page retries.
 import { MAX } from '../../../shared/constants.ts';
 import { cleanBw, cleanExercise, cleanLift, cleanPost, cleanRows, cleanWorkouts, fail, isDate, label, ValidationError } from '../../../shared/validate.ts';

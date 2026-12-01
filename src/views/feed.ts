@@ -68,7 +68,7 @@ export function drawBadge() {
   $('tabFeed').setAttribute('aria-label', n ? `Feed, ${n} new post${n > 1 ? 's' : ''}` : 'Feed');
 }
 
-/** One Feed change applied to a list of posts, returning a new list. The database's `sync` does the same (Code.gs). */
+/** One Feed change applied to a list of posts, returning a new list. The database's `sync` function does the same. */
 export function applyFeedOp(list, op) {
   const edit = (id, fn) => list.map(p => (p.id === id ? fn(p) : p));
   if (op.t === 'post') {
@@ -231,7 +231,7 @@ export async function loadFeed(older?) {
   drawFeed();
   const who = session, upto = F.applied.length, last = F.posts[F.posts.length - 1];
   try {
-    const res = await api({ action: 'feed', token: who.token, week: numYmd(monday(dayNum(today()))), before: older && last ? last.created : '' });
+    const res = await api({ action: 'feed', week: numYmd(monday(dayNum(today()))), before: older && last ? last.created : '' });
     if (session !== who) return;
     if (older) {
       F.posts = F.posts.concat(res.posts.filter(p => !F.posts.some(q => q.id === p.id)));

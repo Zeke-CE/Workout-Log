@@ -24,7 +24,7 @@ export type ExerciseInput = { name: string; primary: Muscle[]; secondary: Muscle
 export type PostStats = { sets: number; sub: number; load: number; bests: number; hi: string[]; mus: [Muscle, number][] };
 export type Post = { id: string; date: string; workout: string; caption: string; rpe: number | ''; notes_on: boolean; stats: PostStats };
 
-/** Every change to the data is one of these (see applyOp in src/ops.ts and sync() in backend/Code.gs). */
+/** Every change to the data is one of these (see applyOp in src/ops.ts and the apply table in supabase/functions/sync). */
 export type Op =
   | { t: 'lifts'; rows: LiftRow[] }
   | { t: 'bw'; rows: BwRow[] }

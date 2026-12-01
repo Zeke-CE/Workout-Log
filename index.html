@@ -5,7 +5,7 @@
   <div class="between"><h1>Workout Log</h1><button id="who" type="button" hidden></button></div>
   <p id="sync" class="hint" role="status" aria-live="polite"></p>
   <p id="warn" class="status err" role="alert"></p>
-  <p id="moved" class="status" hidden>This app has moved to <a href="https://failmr.com/">failmr.com</a>. Your workouts are saved in your profile, so sign in there with the same name and passcode. This address will stop working soon.</p>
+  <p id="moved" class="status" hidden>This app has moved to <a href="https://failmr.com/">failmr.com</a>. Your workouts are saved in your account, so sign in there with the same email and password. This address will stop working soon.</p>
   <div id="legacy" class="card" hidden>
     <p id="legacyText"></p>
     <div class="row">
@@ -16,13 +16,7 @@
 
   <section id="vGate" hidden>
     <div id="gmode" class="seg" role="group" aria-label="Sign in or make a profile"></div>
-    <form id="gform" class="card">
-      <label>Profile name <input id="gname" type="text" autocomplete="username" autocapitalize="words" maxlength="24"></label>
-      <label>Passcode <input id="gpass" type="password" autocomplete="current-password" maxlength="100"></label>
-      <label id="gjoinWrap" hidden>Join code <input id="gjoin" type="text" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
-      <p id="ghint" class="hint"></p>
-      <button id="ggo" class="btn" type="submit">Sign in</button>
-    </form>
+    <form id="gform" class="card"></form><!-- filled by drawSupabaseGate (src/auth.ts) -->
     <p id="gstatus" class="status" role="status" aria-live="polite"></p>
   </section>
 

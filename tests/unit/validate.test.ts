@@ -1,18 +1,12 @@
-// backend/Code.gs (Apps Script) can't import shared/, so it keeps its own copies of the constants and validators.
-// This runs Code.gs in a sandbox and checks that the copies match: same constants, and the same result (or the same
-// error message) for every input below. When it fails, change both places the same way.
-import { readFileSync } from 'node:fs';
-import vm from 'node:vm';
+// The validators in shared/validate.ts decide what the database accepts. They were ported from backend/Code.gs (now archived)
+// with the same results and messages, checked by a parity test until the Apps Script backend was retired; the snapshot was
+// recorded while that test still passed. A snapshot change means the rules changed for everyone: make sure that is intended
+// (and that old queued changes still pass), then update it with `npx vitest run -u`.
 import { describe, expect, it } from 'vitest';
 import * as C from '../../shared/constants';
 import * as V from '../../shared/validate';
 import { XWALK } from '../../src/views/map';
 import { RIRS, SUB, TECH } from '../../src/constants';
-
-const NAMES = ['MUSCLES', 'FINE', 'EQUIP', 'MECHANICS', 'TECHNIQUES', 'SUB', 'RIRS', 'RIR_RE', 'FORMULA_START', 'MAX', 'ID',
-  'cleanLift', 'cleanTech', 'cleanBw', 'cleanRows', 'cleanWorkouts', 'cleanExercise', 'cleanStats', 'cleanPost', 'label', 'isDate'];
-// Code.gs only declares things at its top level, so evaluating it needs none of the Apps Script services.
-const gs = vm.runInNewContext(readFileSync('backend/Code.gs', 'utf8') + `\n;({ ${NAMES.join(', ')} })`, {});
 
 /** The result, or the user-facing message of the error it threw. */
 const run = (fn: (...a: any[]) => unknown, ...args: any[]) => {
@@ -24,16 +18,8 @@ const run = (fn: (...a: any[]) => unknown, ...args: any[]) => {
   }
 };
 const same = (name: string, inputs: any[][]) => {
-  for (const args of inputs) expect(run((V as any)[name], ...args), `${name}(${JSON.stringify(args)})`).toEqual(run(gs[name], ...args));
+  expect(inputs.map(args => [JSON.stringify(args), run((V as any)[name], ...args)])).toMatchSnapshot();
 };
-
-describe('constants match Code.gs', () => {
-  for (const k of ['MUSCLES', 'FINE', 'EQUIP', 'MECHANICS', 'TECHNIQUES', 'MAX'] as const) {
-    it(k, () => expect(JSON.parse(JSON.stringify(C[k]))).toEqual(JSON.parse(JSON.stringify(gs[k])))); // JSON: the sandbox has its own Array
-  }
-  for (const k of ['SUB', 'RIR_RE', 'FORMULA_START', 'ID'] as const) it(k, () => expect(C[k].source).toBe(gs[k].source));
-  it('RIRS', () => expect([...C.RIRS]).toEqual([...gs.RIRS]));
-});
 
 describe('the page uses the same values', () => {
   it('XWALK keys are the exact muscles (FINE)', () => expect(Object.keys(XWALK).sort()).toEqual([...C.FINE].sort()));
@@ -42,7 +28,7 @@ describe('the page uses the same values', () => {
 });
 
 const d = '2026-11-30', base = [d, 'Push', 'Bench', 1, 8, 100, ''];
-describe('validators match Code.gs', () => {
+describe('validators', () => {
   it('cleanLift', () => same('cleanLift', [
     [base], [[...base.slice(0, 6), '  a note  ']], [[d, ' Push ', ' Bench ', 2, 10, 0, '']],
     [[...base, '1', 'drop', '', '']], [[...base, '2.1', 'partial', '', 0.5]], [[...base, '1', 'myo', 20, '']],
@@ -90,12 +76,9 @@ describe('validators match Code.gs', () => {
     [{ id: 'ABC', date: d, workout: 'Push', stats }], [{ id: 'abc12345', date: 'today', workout: 'Push', stats }],
     [{ id: 'abc12345', date: d, workout: 'Push', rpe: 11, stats }], [{ id: 'abc12345', date: d, workout: 'Push', caption: 'c'.repeat(281), stats }],
   ]));
-  it('cleanRows', () => {
-    expect(run(V.cleanRows, [[d, 1]], V.cleanBw)).toEqual(run(gs.cleanRows, [[d, 1]], gs.cleanBw));
-    expect(run(V.cleanRows, 'x', V.cleanBw)).toEqual(run(gs.cleanRows, 'x', gs.cleanBw));
-  });
+  it('cleanRows', () => expect([run(V.cleanRows, [[d, 1]], V.cleanBw), run(V.cleanRows, 'x', V.cleanBw)]).toMatchSnapshot());
   it('isDate and label', () => {
-    for (const s of ['2026-11-30', '2024-02-29', '2025-02-29', '2026-1-1', '', null, 20261130]) expect(V.isDate(s)).toBe(gs.isDate(s));
+    expect(['2026-11-30', '2024-02-29', '2025-02-29', '2026-1-1', '', null, 20261130].map(s => V.isDate(s as any))).toMatchSnapshot();
     same('label', [[' x ', 'Name', 5], ['', 'Name', 5, true], ['toolong', 'Name', 5], [3, 'Name', 5]]);
   });
 });
