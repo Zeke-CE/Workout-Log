@@ -26,10 +26,7 @@ The migration plan is `~/.claude/plans/brainstorm-changing-backend-to-jazzy-stea
 3. Supabase schema, RLS, `sync`/`feed` Edge Functions, `tests/db` (#5).
 4. Supabase Auth sign-in behind `VITE_BACKEND=supabase`, `account` function, `tests/e2e-supabase` (#6).
 
-Waiting on the user before deploying the backend to the hosted project:
-- Run `./node_modules/.bin/supabase link --project-ref fqvyfzsdomsyqujarser` in the **Terminal app** (needs the DB password; it can't run from Claude Code). Then `supabase db push` (may also need the password) and `supabase functions deploy` (I can run this one).
-- Dashboard → Authentication → URL Configuration: Site URL `https://failmr.com`; redirect URLs `https://failmr.com/**`, `https://www.failmr.com/**`, `http://127.0.0.1:5173/**`. Email provider: Confirm email on, minimum password length 8.
-- Custom SMTP (Resend, with DNS records in Cloudflare) before anyone but the user signs up: Supabase's built-in email only reaches team members, a few per hour.
+Hosted project (deployed 2026-11-30): both migrations pushed, `sync`/`feed`/`account` deployed, Auth URLs and email settings set, custom SMTP through Resend (`no-reply@failmr.com`, domain verified in Cloudflare DNS). This folder is linked (`supabase/.temp/project-ref`). Redeploy with `npx supabase db push --remote --yes` and `npx supabase functions deploy --remote --yes` (the CLI refuses hosted changes from an agent without `--yes`; only pass it after the user has approved that change). Still to do: a real sign-up test against the hosted project (`VITE_BACKEND=supabase npm run dev`), and the Security Advisor in the dashboard.
 
 Next phases: 5 = migrate Sheet profiles (staging tables plus a claim flow that checks the old passcode with the ported `passHash`, or by hand if there are few users), then switch production to `VITE_BACKEND=supabase`. 6 = launch hardening (CSP in `public/_headers`, rate limits, Sentry, nightly `pg_dump`, privacy policy/terms with a "not medical advice" line, Feed report/block, Supabase Pro). 7 = incremental sync, PWA, kg/lb, Stripe (`profiles.plan`).
 
@@ -54,7 +51,7 @@ npm run test:e2e:supabase    # sign-in flow in Chrome against the local stack
 
 - Docker Desktop's CLI is at `~/.docker/bin`; add it to `PATH` along with Node 22.
 - Run Supabase CLI commands with `</dev/null`: without a terminal some of them (`migration new`, `stop`) wait for input forever. Write migration files by hand as `supabase/migrations/<yyyymmddhhmmss>_<name>.sql`.
-- `supabase login` and `supabase link` need a real terminal: ask the user to run them in the Terminal app, not with `!`.
+- `supabase login` and `supabase link` need a real terminal (already done on this machine): ask the user to run them in the Terminal app, not with `!`.
 - The Supabase CLI is an npm dev dependency (Homebrew can't install it: the Command Line Tools are older than macOS 26).
 - Claude in Chrome doesn't work here; use Playwright with the installed Chrome (`channel: 'chrome'`).
 - Cloudflare build settings: production deploy command `npx wrangler deploy`. Branch previews (`npx wrangler versions upload`) still fail on PRs; the cause isn't known yet (needs the build log from the dashboard). They don't block merging.
