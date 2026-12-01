@@ -1,3 +1,4 @@
+import { parseCsv } from '../shared/csv';
 import { stats } from './calc';
 import { BW_COLS, FORMULA_START, LIFT_COLS, MAX_SETS, MECHANICS, RIR_COL, SUB, TECH, TECH_COLS, liftRow, okRir } from './constants';
 import { EQUIP, MUSCLES } from './data/bank';
@@ -10,33 +11,14 @@ import { XWALK } from './views/map';
 
 // ---------- CSV in and out ----------
 
+export { parseCsv };
+
 export function toCsv(header, rows) {
   const cell = v => { const s = String(v ?? ''); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   return [header, ...rows].map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
 }
 
 /** RFC 4180 parser: quoted fields, doubled quotes, commas and line breaks inside quotes. */
-export function parseCsv(text) {
-  const rows = [];
-  let row = [], cell = '', quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (quoted) {
-      if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
-      else if (c === '"') quoted = false;
-      else cell += c;
-    } else if (c === '"' && cell === '') quoted = true;
-    else if (c === ',') { row.push(cell); cell = ''; }
-    else if (c === '\n' || c === '\r') {
-      if (c === '\r' && text[i + 1] === '\n') i++;
-      row.push(cell); rows.push(row); row = []; cell = '';
-    } else cell += c;
-  }
-  if (quoted) throw new Error('a quoted field is never closed');
-  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
-  return rows;
-}
-
 /**
  * Reads one tab saved as CSV: Lifts (7 columns, 11 with technique sub-sets, 12 with reps in reserve), Body_Weight (2), Exercises (header starts Exercise, Primary) or
  * Workouts (one column per workout). Any bad row stops that file; exact repeats are skipped. Returns a message.

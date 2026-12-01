@@ -8,3 +8,10 @@ dist-e2e/
 test-results/
 playwright-report/
 dist-e2e-sb/
+
+# The Sheet export and the import map hold people's data: keep them outside the repo (scripts/sheet-import.ts)
+*.import-map.json
+sheet-export/
+*Body_Weight.csv
+*Lifts.csv
+!tests/db/fixtures/sheet/*.csv
