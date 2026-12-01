@@ -1,9 +1,10 @@
-import { API_URL, REMOTE } from './config';
+import { callFunction, deleteAccount, drawSupabaseGate, signOutSupabase, submitSupabaseGate } from './auth';
+import { API_URL, REMOTE, SUPABASE } from './config';
 import { KEY, LKEY, SKEY } from './constants';
 import { $, h, say } from './lib/dom';
 import { msgOf } from './lib/util';
 import { act, applyOp, reindex } from './ops';
-import { closeSheet, openSheet } from './sheet';
+import { ask, closeSheet, openSheet } from './sheet';
 import { D, S, blank, dataKey, draftKey, load, persist, session, setS, setSession, typed } from './state';
 import { B, buildPicker, drawBuild } from './views/build';
 import { F, FEED_OPS, drawBadge, drawFeed, feedSeen, loadFeed, resetFeed, typingIn } from './views/feed';
@@ -15,6 +16,10 @@ import { setView } from './views/nav';
 // ---------- The database: profiles and syncing ----------
 
 export async function api(body) {
+  if (SUPABASE) {
+    const { action, token, ...rest } = body; // the Supabase functions read who you are from the sign-in, not a token in the body
+    return callFunction(action, rest);
+  }
   let res, o;
   try {
     // Sent as plain text on purpose: that keeps it a "simple" request, and Apps Script cannot answer a CORS preflight.
@@ -85,6 +90,7 @@ function drawSync() {
 
 /** Redraws everything after the data changed, without pulling a field out from under someone typing on the Train tab. */
 export function refresh() {
+  if (!D) return; // nothing loaded yet: the sign-in screen is showing (the exercise list can finish loading then)
   if (B.editing != null && !S.workouts[B.editing]) B.editing = null;
   const a = document.activeElement;
   if (!(a && $('vTrain').contains(a) && /^(INPUT|SELECT)$/.test(a.tagName))) drawTrain();
@@ -123,6 +129,7 @@ export function enter() {
 
 const gate = { mode: 'login', busy: false };
 function drawGate() {
+  if (SUPABASE) return drawSupabaseGate();
   const fresh = gate.mode === 'signup';
   $('gmode').replaceChildren(...[['Sign in', 'login'], ['New profile', 'signup']].map(([text, mode]) => h('button', {
     type: 'button', 'aria-pressed': String(gate.mode === mode),
@@ -137,7 +144,17 @@ function drawGate() {
   $('ggo').disabled = gate.busy;
 }
 
+/** Signed in: remember who (so the app opens offline next time) and open it. */
+function signedIn(s) {
+  setSession(s);
+  try {
+    localStorage.setItem(SKEY, JSON.stringify(session));
+  } catch (err) { /* storage is blocked: signed in until the page closes; load() explains */ }
+  enter();
+}
+
 export async function submitGate(ev) {
+  if (SUPABASE) return submitSupabaseGate(ev, signedIn);
   ev.preventDefault();
   if (gate.busy) return;
   const profile = $('gname').value.trim(), passcode = $('gpass').value;
@@ -178,8 +195,9 @@ export function reSignIn() {
     localStorage.removeItem(SKEY);
   } catch (err) { /* storage is blocked, so nothing was stored */ }
   setSession(null);
+  if (SUPABASE) signOutSupabase();
   enter();
-  $('gname').value = name;
+  if ($('gname') && !SUPABASE) $('gname').value = name;
   say('gstatus', 'Please sign in again to keep syncing. Nothing on this device was lost.', 'err');
 }
 
@@ -188,10 +206,14 @@ export function profileSheet() {
   openSheet(session.profile, [
     h('p', {}, $('sync').textContent || 'Not synced yet.'),
     h('button', { type: 'button', onclick: () => { closeSheet(); sync(); } }, 'Sync now'),
-    h('button', { type: 'button', class: 'danger', onclick: signOut }, 'Sign out or switch profile'),
+    h('button', { type: 'button', class: 'danger', onclick: signOut }, SUPABASE ? 'Sign out' : 'Sign out or switch profile'),
     h('p', { class: 'hint' }, n
       ? `${n} change(s) have not reached the database yet. If you sign out now they stay on this device and upload the next time ${session.profile} signs in here.`
       : 'Signing out removes this profile’s copy from this device. Everything stays in the database.'),
+    SUPABASE && h('details', {},
+      h('summary', {}, 'Delete my account'),
+      h('p', { class: 'hint' }, 'This permanently deletes your account, every workout, set and body weight, your saved workouts, and your Feed posts, applause and comments. Exercises you added stay for others to use. To keep a copy, export CSV files on the History tab first.'),
+      h('button', { type: 'button', class: 'danger', onclick: removeAccount }, 'Delete my account')),
   ]);
 }
 
@@ -203,8 +225,28 @@ function signOut() {
     localStorage.removeItem(SKEY);
   } catch (err) { /* storage is blocked, so nothing was stored */ }
   setSession(null);
+  if (SUPABASE) signOutSupabase();
   net.err = '';
   enter();
+}
+
+async function removeAccount() {
+  closeSheet();
+  if (!await ask(`Delete the account ${session.profile} and everything in it? This cannot be undone.`, 'Delete everything')) return;
+  try {
+    await deleteAccount();
+  } catch (err) {
+    return say('warn', `The account was not deleted: ${msgOf(err)}`, 'err');
+  }
+  try {
+    localStorage.removeItem(dataKey());
+    localStorage.removeItem(draftKey());
+    localStorage.removeItem(SKEY);
+  } catch (err) { /* storage is blocked, so nothing was stored */ }
+  setSession(null);
+  net.err = '';
+  enter();
+  say('gstatus', 'Your account and everything in it are deleted.', 'ok');
 }
 
 /** What this browser saved before there was a database, if it is real data nobody has dealt with yet. */

@@ -43,8 +43,21 @@ Where things live:
 
 ## Supabase backend (in progress)
 
-The replacement for the Apps Script backend lives in `supabase/`. The page does
-not use it yet; it switches over once sign-in moves to Supabase Auth.
+The replacement for the Apps Script backend lives in `supabase/`. The live site
+still uses Apps Script until existing profiles are moved over. A build with
+`VITE_BACKEND=supabase` uses Supabase instead: sign-in with email and password,
+email confirmation, forgot password, and Delete my account (in the profile
+menu). `src/auth.ts` holds that sign-in; `src/config.ts` picks the backend.
+
+To run the page against the local stack, put this in `.env.local` (keys from
+`npx supabase status`), then `npm run dev`. Emails (confirmation, reset) land in
+the local inbox at http://127.0.0.1:54324.
+
+```sh
+VITE_BACKEND=supabase
+VITE_SUPABASE_URL=http://127.0.0.1:54321
+VITE_SUPABASE_KEY=<ANON_KEY from npx supabase status>
+```
 
 | Path | What it holds |
 | --- | --- |
@@ -60,6 +73,7 @@ Local development needs Docker Desktop running:
 npx supabase start            # local Postgres, Auth and API in Docker; Studio at http://127.0.0.1:54323
 npx supabase functions serve  # serves supabase/functions with reload (leave it running)
 npm run test:db               # the database tests
+npm run test:e2e:supabase     # sign-up, email confirmation, reset, delete account, in Chrome
 npx supabase db reset         # rebuild the local database from the migrations
 npx supabase stop             # shut it down
 ```

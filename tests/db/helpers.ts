@@ -23,7 +23,7 @@ export async function newUser(prefix = 'u'): Promise<User> {
 }
 
 /** Calls an Edge Function the way the page will. */
-export async function call(fn: 'sync' | 'feed', who: User | null, body: Record<string, unknown>) {
+export async function call(fn: 'sync' | 'feed' | 'account', who: User | null, body: Record<string, unknown>) {
   const res = await fetch(`${API}/functions/v1/${fn}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(who ? { Authorization: `Bearer ${who.token}` } : {}) },

@@ -51,6 +51,9 @@ jobs:
           cat functions.log; exit 1
       - run: npx supabase db lint --level warning --fail-on warning
       - run: npm run test:db
+      - run: npx playwright install --with-deps chromium
+      - name: Sign-in end to end (Supabase mode, emails read from the local Mailpit inbox)
+        run: npm run test:e2e:supabase
       - if: failure()
         run: cat functions.log
 
