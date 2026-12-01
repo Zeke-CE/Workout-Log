@@ -34,7 +34,10 @@ test('sign up, confirm by email, log, sign out, reset the password, sign in, del
 
   await page.goto('./');
   await expect(page.locator('#vGate')).toBeVisible();
+  await expect(page.locator('#gform')).not.toContainText('null');
   await page.getByRole('button', { name: 'Create account' }).first().click();
+  await expect(page.locator('#gform')).not.toContainText('null');
+  await expect(page.locator('#gemail')).toHaveAttribute('autocomplete', 'username'); // password managers save the email
   await page.locator('#gemail').fill(email);
   await page.locator('#gpass').fill('first-pass-123');
   await page.locator('#gname').fill(handle);
