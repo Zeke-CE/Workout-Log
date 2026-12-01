@@ -101,14 +101,15 @@ export function drawSupabaseGate() {
     type: 'button', 'aria-pressed': String(m === mode || (m === 'forgot' && mode === 'login')),
     onclick: () => { gate.mode = mode; gate.resend = false; say('gstatus', ''); drawSupabaseGate(); },
   }, text)));
-  const email = field('Email', { id: 'gemail', type: 'email', autocomplete: 'email', autocapitalize: 'none', spellcheck: false, maxLength: 254, value: gate.email });
+  // The email is the login, so it is the "username" password managers save (not the profile name).
+  const email = field('Email', { id: 'gemail', type: 'email', autocomplete: 'username', autocapitalize: 'none', spellcheck: false, maxLength: 254, value: gate.email });
   const pass = (auto: string) => field(m === 'reset' ? 'New password' : 'Password',
     { id: 'gpass', type: 'password', autocomplete: auto, minLength: m === 'login' ? undefined : 8, maxLength: 72 });
   const kids = {
     login: [email, pass('current-password'),
       h('button', { type: 'button', class: 'linkish', onclick: () => { gate.mode = 'forgot'; say('gstatus', ''); drawSupabaseGate(); } }, 'Forgot your password?')],
     signup: [email, pass('new-password'),
-      field('Profile name', { id: 'gname', type: 'text', autocomplete: 'username', autocapitalize: 'words', maxLength: 24, pattern: '[A-Za-z0-9][A-Za-z0-9 _\\-]{0,23}' }),
+      field('Profile name', { id: 'gname', type: 'text', autocomplete: 'nickname', autocapitalize: 'words', maxLength: 24, pattern: '[A-Za-z0-9][A-Za-z0-9 _\\-]{0,23}' }),
       h('p', { class: 'hint' }, 'Your profile name is shown on the Feed. Your email is never shown to anyone. Passwords need at least 8 characters.')],
     forgot: [email, h('p', { class: 'hint' }, 'We will email you a link to set a new password.')],
     reset: [pass('new-password'), h('p', { class: 'hint' }, 'Pick a new password of at least 8 characters.')],
@@ -116,7 +117,7 @@ export function drawSupabaseGate() {
   const go = { login: 'Sign in', signup: 'Create account', forgot: 'Email me a link', reset: 'Save new password' }[m];
   $('gform').replaceChildren(...kids,
     h('button', { id: 'ggo', class: 'btn', type: 'submit', disabled: gate.busy }, gate.busy ? 'One moment…' : go),
-    gate.resend ? h('button', { type: 'button', onclick: resend }, 'Send the confirmation email again') : null);
+    ...(gate.resend ? [h('button', { type: 'button', onclick: resend }, 'Send the confirmation email again')] : []));
 }
 
 const value = (id: string) => ($(id) ? String($(id).value) : '');
