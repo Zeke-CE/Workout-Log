@@ -92,6 +92,8 @@ mountBuildPicker();
 window.addEventListener('online', sync);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
 
+// The old GitHub Pages address still serves the app, so nothing queued offline there is lost; it points people to failmr.com.
+$('moved').hidden = !location.hostname.endsWith('github.io');
 if (REMOTE) setSession(readSession());
 enter();
 loadRepdb();
