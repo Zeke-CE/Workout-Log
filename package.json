@@ -14,18 +14,21 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "check": "npm run typecheck && npm test && npm run test:e2e"
+    "check": "npm run typecheck && npm test && npm run test:e2e",
+    "test:db": "vitest run --config vitest.db.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
     "@types/node": "^22.20.7",
     "jsdom": "^31.0.1",
+    "supabase": "^3.4.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"
   },
   "dependencies": {
     "@fontsource/barlow": "^5.3.0",
-    "@fontsource/barlow-condensed": "^5.3.0"
+    "@fontsource/barlow-condensed": "^5.3.0",
+    "@supabase/supabase-js": "^2.120.0"
   }
 }

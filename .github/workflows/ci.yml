@@ -30,6 +30,30 @@ jobs:
         with:
           path: dist
 
+  # The Supabase backend: schema, row-level security and the Edge Functions, against a local stack in Docker.
+  db:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npx supabase start
+      - name: Serve the Edge Functions
+        run: |
+          nohup npx supabase functions serve > functions.log 2>&1 &
+          for i in $(seq 1 60); do
+            [ "$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS http://127.0.0.1:54321/functions/v1/sync)" = 200 ] && exit 0
+            sleep 2
+          done
+          cat functions.log; exit 1
+      - run: npx supabase db lint --level warning --fail-on warning
+      - run: npm run test:db
+      - if: failure()
+        run: cat functions.log
+
   # The app lives at failmr.com (Cloudflare). This keeps the old https://zeke-ce.github.io/Workout-Log/ serving it,
   # with a "moved" notice, so changes queued offline there can still sync. Replace with a redirect page, then delete,
   # once no one uses the old address. Needs Settings → Pages → Source: "GitHub Actions", and no custom domain there.
