@@ -34,7 +34,14 @@ Retired the Apps Script mode from the page (`retire-apps-script`): `.env.product
 
 Next phases: 6 = launch hardening (CSP in `public/_headers`, rate limits, Sentry, nightly `pg_dump`, privacy policy/terms with a "not medical advice" line, Feed report/block, Supabase Pro, then turn on leaked password protection, which is Pro-only). 7 = incremental sync, PWA, kg/lb, Stripe (`profiles.plan`).
 
-Open product questions: Feed scope for strangers (followers/groups and moderation).
+Feed direction (decided 2026-12-01): the Feed is where people post and show off their training, and also compete and get motivated by others. It is also the surface where ads and brand content (sponsored posts, branded challenges) will land. Today's Feed was built the other way and will need changes:
+- `index.html` "Why the Feed works this way" says every stat compares you only with your own past, "There is no leaderboard", and that posts go only to people who joined with the join code (no longer true: everyone signed in sees every post). Rewrite those lines and their sources when competitive features land. `README.md` → Feed says the same.
+- Competitive features (leaderboards, challenges, comparing with others) need a fair basis: bodyweight-relative or class-based comparison, or effort/consistency (sets, streaks), rather than raw load alone. Decide before building one.
+- Keeping body weight and photos out of posts was a deliberate choice (Tiggemann & Zaccardo 2015 in the explainer). Revisit it on purpose, not by accident.
+- Ads and branding mean a post type the server marks as sponsored, labelled as such in the UI, and privacy policy/terms that cover advertising (phase 6). Health data (workouts, body weight) must not be used for ad targeting without explicit consent.
+- Strangers seeing each other's posts makes Feed report/block and moderation (phase 6) launch blockers.
+
+Open product questions: Feed audience (everyone, followers, or groups) and how competition is scored.
 
 RepDB (free tier, commercial in-app use with attribution) is fine as used: each browser fetches it from RepDB's GitHub at a pinned commit, and the footer credits it. Never serve RepDB data from our backend or a public endpoint (license term 3).
 
