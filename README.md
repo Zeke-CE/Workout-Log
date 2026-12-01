@@ -41,6 +41,32 @@ Where things live:
 | `tests/unit/` | Vitest unit tests. |
 | `tests/e2e/` | Playwright end-to-end tests (browser-only mode). |
 
+## Supabase backend (in progress)
+
+The replacement for the Apps Script backend lives in `supabase/`. The page does
+not use it yet; it switches over once sign-in moves to Supabase Auth.
+
+| Path | What it holds |
+| --- | --- |
+| `supabase/migrations/` | The schema: tables, row-level security, and the Feed's cross-person reads (`feed_sets`, `feed_week`). |
+| `supabase/functions/sync/` | Applies queued changes, then returns the person's data (same contract as `sync()` in `Code.gs`). |
+| `supabase/functions/feed/` | The Feed page of posts (same contract as `feed()` in `Code.gs`). |
+| `supabase/functions/_lib/` | Helpers the functions share. Validation comes from `shared/validate.ts`. |
+| `tests/db/` | Tests against a local stack: results match the page's `applyOp`, retries store once, row-level security holds. |
+
+Local development needs Docker Desktop running:
+
+```sh
+npx supabase start            # local Postgres, Auth and API in Docker; Studio at http://127.0.0.1:54323
+npx supabase functions serve  # serves supabase/functions with reload (leave it running)
+npm run test:db               # the database tests
+npx supabase db reset         # rebuild the local database from the migrations
+npx supabase stop             # shut it down
+```
+
+A schema change is a new file in `supabase/migrations/` (`npx supabase migration new <name>`).
+The hosted project is `fqvyfzsdomsyqujarser` (https://fqvyfzsdomsyqujarser.supabase.co).
+
 ## Hosting
 
 Any static host works: deploy the `dist/` folder from `npm run build`.
