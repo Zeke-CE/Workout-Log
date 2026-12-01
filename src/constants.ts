@@ -1,9 +1,11 @@
 // Values the database checks too come from shared/ (one copy for the page and the server).
 import * as shared from '../shared/constants.ts';
+import { SUPABASE } from './config';
 
 export const MECHANICS = shared.MECHANICS as readonly string[];
 export const KEY = 'workoutlog.v5', DKEY = KEY + '.draft'; // this browser's own data when there is no database
-export const KEY6 = 'workoutlog.v6', SKEY = KEY6 + '.session', LKEY = KEY6 + '.legacy'; // with a database: one copy per profile, plus who is signed in
+// Supabase mode keeps its own copies (v7), so an offline queue made for the Apps Script database is never sent to Supabase.
+export const KEY6 = SUPABASE ? 'workoutlog.v7' : 'workoutlog.v6', SKEY = KEY6 + '.session', LKEY = KEY6 + '.legacy'; // with a database: one copy per profile, plus who is signed in
 export const ONE_OFF = '+'; // workout names cannot start with +, so this never collides with one
 export const SESSION_REF = 11, WEEK_REF = 10, SHOW_MAX = 30, MAX_SETS = 10;
 export const FORMULA_START = shared.FORMULA_START; // a spreadsheet would read these as formulas when the CSV is opened

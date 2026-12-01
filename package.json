@@ -15,7 +15,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "check": "npm run typecheck && npm test && npm run test:e2e",
-    "test:db": "vitest run --config vitest.db.config.ts"
+    "test:db": "vitest run --config vitest.db.config.ts",
+    "test:e2e:supabase": "playwright test --config playwright.supabase.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
