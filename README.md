@@ -4,6 +4,8 @@ Workout Log is a mobile-first web app built with Vite and TypeScript. It can
 run entirely in one browser, or use a Google Sheet through the Apps Script web
 app in [`backend/Code.gs`](backend/Code.gs).
 
+Live at <https://failmr.com>. Exercise data by [RepDB](https://repdb.co).
+
 ## Development
 
 Needs Node 20 or newer (`.node-version` pins 22).
@@ -51,8 +53,11 @@ GitHub repository, with project name `workout-log`, build command
 gets a preview URL. Add the custom domain under the project's Settings →
 Domains & Routes.
 
-**GitHub Pages** (the current URL) is deployed by the `deploy-github-pages`
-job in `.github/workflows/ci.yml`. It needs Settings → Pages → Source set to
+**GitHub Pages** (the old URL, <https://zeke-ce.github.io/Workout-Log/>) is
+still deployed by the `deploy-github-pages` job in `.github/workflows/ci.yml`,
+so changes queued offline there can still sync. The app shows a "moved to
+failmr.com" notice on that host. Once no one uses it, replace the job with a
+redirect page or delete it. It needs Settings → Pages → Source set to
 "GitHub Actions", because the page must now be built before it is served.
 
 ## Intensity techniques (sub-sets)

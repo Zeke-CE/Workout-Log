@@ -12,6 +12,8 @@ test('browser-only mode: every tab draws, and a session saves and shows in Histo
   await page.goto('./');
   await expect(page.locator('#vTrends')).toBeVisible();
   await expect(page.locator('#demo')).toBeVisible(); // first run seeds example history
+  await expect(page.locator('#moved')).toBeHidden(); // the "moved to failmr.com" notice is only for the old github.io address
+  await expect(page.locator('footer.credits a[href="https://repdb.co"]')).toHaveText('RepDB (repdb.co)'); // RepDB license term 2
 
   for (const tab of ['Train', 'Build', 'History', 'Feed', 'Trends']) {
     await page.locator(`#tab${tab}`).click();

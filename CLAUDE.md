@@ -10,6 +10,8 @@ A mobile-first workout log. The frontend is Vite + TypeScript with plain DOM cod
 - `src/`: the app, split by the old section markers. `config.ts` (`API_URL`, `REMOTE`), `constants.ts`, `data/bank.ts` (`BANK`, `MUSCLES`, `EQUIP`), `state.ts` (`S`, `D`, `session`, storage), `ops.ts` (`applyOp`, `act`, `reindex`, `ALL`/`BY`), `db.ts` (`api`, `sync`, `refresh`, sign-in), `calc.ts`, `csv.ts`, `sheet.ts`, `lib/dom.ts` (`$`, `h`, `say`), `lib/util.ts`, and `views/` (one file per tab plus `map`, `picker`, `tech`, `nav` with `setView`).
 - `backend/Code.gs`: a Google Apps Script web app bound to a Google Sheet, which serves as the database. `backend/appsscript.json` is its manifest (V8 runtime).
 
+Hosting: Cloudflare Workers static assets (`wrangler.jsonc`, serves `dist/`) at https://failmr.com, built by Cloudflare on every push (branches get preview URLs). The old GitHub Pages URL is still deployed by CI with a "moved" notice (`#moved`, shown on `github.io` hosts). Never set a custom domain in GitHub Pages settings.
+
 `README.md` has the deployment steps, the intensity-technique (sub-set) feature and its research citations, and the Sheet schema. Read it before changing either of those.
 
 ## Commands

@@ -147,3 +147,4 @@ code { font-size: 13px; overflow-wrap: anywhere; }
 .rpe button { font-size: 16px; padding: 0; }
 .check { flex-direction: row; align-items: center; gap: 10px; font-weight: 500; font-size: 16px; }
 .check input { width: 22px; height: 22px; min-height: 22px; flex: none; }
+.credits { margin-top: 24px; text-align: center; }

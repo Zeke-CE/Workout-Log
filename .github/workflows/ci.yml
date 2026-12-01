@@ -30,8 +30,9 @@ jobs:
         with:
           path: dist
 
-  # Keeps https://zeke-ce.github.io/Workout-Log/ working until the app moves to Cloudflare Pages.
-  # Needs Settings → Pages → Source: "GitHub Actions". Delete this job once failmr.com serves the app.
+  # The app lives at failmr.com (Cloudflare). This keeps the old https://zeke-ce.github.io/Workout-Log/ serving it,
+  # with a "moved" notice, so changes queued offline there can still sync. Replace with a redirect page, then delete,
+  # once no one uses the old address. Needs Settings → Pages → Source: "GitHub Actions", and no custom domain there.
   deploy-github-pages:
     needs: check
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
