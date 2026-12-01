@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A mobile-first workout log. The frontend is Vite + TypeScript with plain DOM code (no framework). The backend is still the Apps Script web app; it moves to Supabase in a later phase (the plan is in `~/.claude/plans/`).
+Failmr (https://failmr.com), a mobile-first workout log being moved toward a commercial product. The frontend is Vite + TypeScript with plain DOM code (no framework). Production still runs on the Apps Script + Google Sheet backend; the Supabase backend and sign-in are built and tested but not yet live (see Status below).
 
 - `index.html`: markup only. `src/main.ts` is the entry (fonts, `styles.css`, event wiring, startup).
 - `src/`: the app, split by the old section markers. `config.ts` (`API_URL`, `REMOTE`), `constants.ts`, `data/bank.ts` (`BANK`, `MUSCLES`, `EQUIP`), `state.ts` (`S`, `D`, `session`, storage), `ops.ts` (`applyOp`, `act`, `reindex`, `ALL`/`BY`), `db.ts` (`api`, `sync`, `refresh`, sign-in), `calc.ts`, `csv.ts`, `sheet.ts`, `lib/dom.ts` (`$`, `h`, `say`), `lib/util.ts`, and `views/` (one file per tab plus `map`, `picker`, `tech`, `nav` with `setView`).
@@ -17,6 +17,23 @@ Hosting: Cloudflare Workers static assets (`wrangler.jsonc`, serves `dist/`) at 
 
 `README.md` has the deployment steps, the intensity-technique (sub-set) feature and its research citations, and the Sheet schema. Read it before changing either of those.
 
+## Status and next steps
+
+The migration plan is `~/.claude/plans/brainstorm-changing-backend-to-jazzy-stearns-of-6621d596-eced-42a5-a48e-ca703b370e02.md`. Done and merged:
+
+1. Vite + TypeScript split, tests, CI, Cloudflare hosting at failmr.com (PRs #1, #2). The last single-file version is tagged `v1-single-file`.
+2. `shared/` constants, types and validators, with the `Code.gs` parity test (#3).
+3. Supabase schema, RLS, `sync`/`feed` Edge Functions, `tests/db` (#5).
+4. Supabase Auth sign-in behind `VITE_BACKEND=supabase`, `account` function, `tests/e2e-supabase` (#6).
+
+Hosted project (deployed 2026-11-30): both migrations pushed, `sync`/`feed`/`account` deployed, Auth URLs and email settings set, custom SMTP through Resend (`no-reply@failmr.com`, domain verified in Cloudflare DNS). This folder is linked (`supabase/.temp/project-ref`). Redeploy with `npx supabase db push --remote --yes` and `npx supabase functions deploy --remote --yes` (the CLI refuses hosted changes from an agent without `--yes`; only pass it after the user has approved that change). Still to do: a real sign-up test against the hosted project (`VITE_BACKEND=supabase npm run dev`), and the Security Advisor in the dashboard.
+
+Next phases: 5 = migrate Sheet profiles (staging tables plus a claim flow that checks the old passcode with the ported `passHash`, or by hand if there are few users), then switch production to `VITE_BACKEND=supabase`. 6 = launch hardening (CSP in `public/_headers`, rate limits, Sentry, nightly `pg_dump`, privacy policy/terms with a "not medical advice" line, Feed report/block, Supabase Pro). 7 = incremental sync, PWA, kg/lb, Stripe (`profiles.plan`).
+
+Open product questions: Feed scope for strangers (followers/groups and moderation); how many Sheet profiles exist.
+
+RepDB (free tier, commercial in-app use with attribution) is fine as used: each browser fetches it from RepDB's GitHub at a pinned commit, and the footer credits it. Never serve RepDB data from our backend or a public endpoint (license term 3).
+
 ## Commands
 
 Node 22 (`.node-version`). On this machine it is keg-only: `export PATH=/opt/homebrew/opt/node@22/bin:$PATH` first.
@@ -26,7 +43,19 @@ npm run dev        # Vite dev server; uses the live API_URL unless .env.local ha
 npm run check      # tsc + Vitest (tests/unit) + Playwright (tests/e2e, browser-only build)
 npm run build      # dist/
 cp backend/Code.gs /tmp/workout-log-Code.js && node --check /tmp/workout-log-Code.js   # backend syntax check
+npm run test:db              # Supabase: needs Docker + `npx supabase start` + `npx supabase functions serve`
+npm run test:e2e:supabase    # sign-in flow in Chrome against the local stack
 ```
+
+### Environment notes (this machine)
+
+- Docker Desktop's CLI is at `~/.docker/bin`; add it to `PATH` along with Node 22.
+- Run Supabase CLI commands with `</dev/null`: without a terminal some of them (`migration new`, `stop`) wait for input forever. Write migration files by hand as `supabase/migrations/<yyyymmddhhmmss>_<name>.sql`.
+- `supabase login` and `supabase link` need a real terminal (already done on this machine): ask the user to run them in the Terminal app, not with `!`.
+- The Supabase CLI is an npm dev dependency (Homebrew can't install it: the Command Line Tools are older than macOS 26).
+- Claude in Chrome doesn't work here; use Playwright with the installed Chrome (`channel: 'chrome'`).
+- Cloudflare build settings: production deploy command `npx wrangler deploy`. Branch previews (`npx wrangler versions upload`) still fail on PRs; the cause isn't known yet (needs the build log from the dashboard). They don't block merging.
+- Open every PR against `main`. A PR based on another PR's branch is closed by GitHub when that branch is merged and deleted.
 
 `SpreadsheetApp`, `LockService`, `CacheService` and `PropertiesService` exist only inside Apps Script, so a backend change needs a real deployment test (the checklist is in README §5).
 
@@ -38,9 +67,9 @@ cp backend/Code.gs /tmp/workout-log-Code.js && node --check /tmp/workout-log-Cod
 
 ## Architecture
 
-### Two modes, chosen by `API_URL`
+### Three modes, chosen at build time
 
-`API_URL` in `src/config.ts` (overridable with `VITE_API_URL`) sets `REMOTE`. When it is empty, data lives in localStorage under `workoutlog.v5`, and first run seeds demo workouts and example history (`seed()`/`addExamples()`, marked `S.demo`; the example rows are never persisted). When it is set, the user signs in to a profile, and a per-profile copy is cached under `workoutlog.v6.*` as an offline copy. The committed `API_URL` is the live production `/exec` deployment.
+`VITE_BACKEND=supabase` selects Supabase (`src/auth.ts`; sign-in by email and password; the Edge Functions via `callFunction`; device copies under `workoutlog.v7.*`). Otherwise `API_URL` in `src/config.ts` (overridable with `VITE_API_URL`) sets `REMOTE`. When it is empty, data lives in localStorage under `workoutlog.v5`, and first run seeds demo workouts and example history (`seed()`/`addExamples()`, marked `S.demo`; the example rows are never persisted). When it is set, the user signs in to a profile, and a per-profile copy is cached under `workoutlog.v6.*` as an offline copy. The committed `API_URL` is the live production `/exec` deployment.
 
 ### Every data change is an "op"
 
