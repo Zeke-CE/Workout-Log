@@ -26,12 +26,15 @@ The migration plan is `~/.claude/plans/brainstorm-changing-backend-to-jazzy-stea
 2. `shared/` constants, types and validators, with the `Code.gs` parity test (#3).
 3. Supabase schema, RLS, `sync`/`feed` Edge Functions, `tests/db` (#5).
 4. Supabase Auth sign-in behind `VITE_BACKEND=supabase`, `account` function, `tests/e2e-supabase` (#6).
+5. Sheet moved to Supabase and production switched (2026-12-01, #10, #11, #12). `scripts/sheet-import.ts` copied the three profiles with data into accounts made by the admin API (they set a password with "Forgot password?"); `--verify` showed nothing missing in any table. One profile with 2 rows was left out on purpose. The test account is `ZekeTest` (the owner's `+test` address) and holds a copy of the owner's training data. failmr.com builds Supabase mode from `.env.production`.
 
 Hosted project (deployed 2026-11-30, PRs #7, #8): all three migrations pushed, `sync`/`feed`/`account` deployed, Auth URLs and email settings set, custom SMTP through Resend (`no-reply@failmr.com`, domain verified in Cloudflare DNS; the API key lives only in Supabase's SMTP settings). The user tested it end to end against the hosted project with `VITE_BACKEND=supabase npm run dev`: sign up, confirmation email, sign in, logging, reload, password reset all work. This folder is linked (`supabase/.temp/project-ref`). Deploy with `npx supabase db push --remote --yes` and `npx supabase functions deploy --remote --yes`: preview first with `db push --remote --dry-run`, and ask the user before each hosted change (the CLI and Claude Code's auto mode both refuse it otherwise). Security Advisor: `20261201030000_advisor.sql` revokes `rls_auto_enable()` (Supabase's, made when "Enable RLS on new tables automatically" was turned on) from anon/authenticated; the security-definer warnings on `handle_available`, `feed_sets`, `feed_week` and `move_replies` are expected (each says why in a `comment on function`).
 
-Next phases: 5 = migrate Sheet profiles (staging tables plus a claim flow that checks the old passcode with the ported `passHash`, or by hand if there are few users), then switch production to `VITE_BACKEND=supabase`. 6 = launch hardening (CSP in `public/_headers`, rate limits, Sentry, nightly `pg_dump`, privacy policy/terms with a "not medical advice" line, Feed report/block, Supabase Pro, then turn on leaked password protection, which is Pro-only). 7 = incremental sync, PWA, kg/lb, Stripe (`profiles.plan`).
+Still to do for phase 5: a few days after the switch, re-export the Sheet and run `--verify` (an old open tab could still have written to it; rerun the import if anything is missing), then archive the Apps Script deployment (Manage deployments → Archive) and keep the Sheet as a read-only archive.
 
-Open product questions: Feed scope for strangers (followers/groups and moderation); how many Sheet profiles exist.
+Next phases: 6 = launch hardening (CSP in `public/_headers`, rate limits, Sentry, nightly `pg_dump`, privacy policy/terms with a "not medical advice" line, Feed report/block, Supabase Pro, then turn on leaked password protection, which is Pro-only). 7 = incremental sync, PWA, kg/lb, Stripe (`profiles.plan`).
+
+Open product questions: Feed scope for strangers (followers/groups and moderation).
 
 RepDB (free tier, commercial in-app use with attribution) is fine as used: each browser fetches it from RepDB's GitHub at a pinned commit, and the footer credits it. Never serve RepDB data from our backend or a public endpoint (license term 3).
 
