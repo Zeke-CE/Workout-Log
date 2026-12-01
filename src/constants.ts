@@ -1,17 +1,20 @@
-export const MECHANICS = ['', 'compound', 'isolation'];
+// Values the database checks too come from shared/ (one copy for the page and the server).
+import * as shared from '../shared/constants.ts';
+
+export const MECHANICS = shared.MECHANICS as readonly string[];
 export const KEY = 'workoutlog.v5', DKEY = KEY + '.draft'; // this browser's own data when there is no database
 export const KEY6 = 'workoutlog.v6', SKEY = KEY6 + '.session', LKEY = KEY6 + '.legacy'; // with a database: one copy per profile, plus who is signed in
 export const ONE_OFF = '+'; // workout names cannot start with +, so this never collides with one
 export const SESSION_REF = 11, WEEK_REF = 10, SHOW_MAX = 30, MAX_SETS = 10;
-export const FORMULA_START = /^[=+\-@]/; // a spreadsheet would read these as formulas when the CSV is opened
+export const FORMULA_START = shared.FORMULA_START; // a spreadsheet would read these as formulas when the CSV is opened
 export const LIFT_COLS = ['date', 'workout', 'exercise', 'set', 'reps', 'weight', 'notes'], BW_COLS = ['date', 'weight'];
 // A lifts row for an intensity-technique sub-set carries 4 more values. sub = its place under the set: '2' is the second
 // sub-set, '2.1' the first one nested under that. A straight set stays 7 values long.
-export const TECH_COLS = ['sub', 'technique', 'rest_s', 'rom'], SUB = /^[1-9](\.[1-9]){0,2}$/;
+export const TECH_COLS = ['sub', 'technique', 'rest_s', 'rom'], SUB = shared.SUB;
 // Reps in reserve, when one was picked: a 12th value after the 4 technique ones (blank on a straight set). 'F' = failed rep,
 // '2' = 2 in reserve, '1-2' = a range, lower first. A set without one stays 7 (or 11) long. Code.gs keeps the same shape (cleanLift).
-export const RIR_COL = 'rir', RIRS = ['F', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
-const RIR_RE = /^(F|10|[0-9])(-(10|[0-9]))?$/;
+export const RIR_COL = 'rir', RIRS = shared.RIRS as readonly string[];
+const RIR_RE = shared.RIR_RE;
 export const okRir = v => { const m = RIR_RE.exec(v); return !!m && (!m[3] || RIRS.indexOf(m[1]) < RIRS.indexOf(m[3])); };
 export const rirText = v => (v ? String(v).replace('-', '–') : '');
 /** A lift row in its one canonical shape: 7 values, 11 with a technique, 12 with reps in reserve. */

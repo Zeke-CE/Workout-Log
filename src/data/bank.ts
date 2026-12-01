@@ -1,5 +1,7 @@
-export const MUSCLES = ["abdominals","abductors","adductors","biceps","calves","chest","forearms","glutes","hamstrings","lats","lower back","middle back","neck","quadriceps","shoulders","traps","triceps"];
-export const EQUIP = ["bands","barbell","body only","cable","dumbbell","e-z curl bar","exercise ball","foam roll","kettlebells","machine","medicine ball","none listed","other"];
+import * as shared from '../../shared/constants.ts';
+
+export const MUSCLES = shared.MUSCLES as readonly string[];
+export const EQUIP = shared.EQUIP as readonly string[];
 // [name, primary muscle indexes, secondary muscle indexes, equipment index] from free-exercise-db @ f00c92c
 /** An exercise as the picker and the volume counts use it. fine = [primary, secondary] RepDB muscles. */
 export type Exercise = { name: string; primary: string[]; secondary: string[]; equipment: string; mechanic?: string; fine?: any; custom?: boolean; mine?: boolean; lock?: boolean };
