@@ -3,7 +3,7 @@ import { KEY6, WEEK_REF } from '../constants';
 import { MUSCLES } from '../data/bank';
 import { api, net, reSignIn } from '../db';
 import { $, h, say } from '../lib/dom';
-import { big, dayNum, fmt, monday, msgOf, numYmd, shortDate, today } from '../lib/util';
+import { big, dayNum, fmt, monday, msgOf, newId, numYmd, shortDate, today } from '../lib/util';
 import { BY, act, same } from '../ops';
 import { ask, closeSheet, openSheet } from '../sheet';
 import { S, session } from '../state';
@@ -34,7 +34,6 @@ export function resetFeed() {
 
 const me = () => (REMOTE ? (session ? session.profile : '') : 'You');
 const mineP = p => same(p.profile, me());
-const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 const dayRows = (date, workout) => S.lifts.filter(r => r[0] === date && r[1] === workout);
 export const typingIn = id => { const a = document.activeElement; return !!a && $(id).contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName); };
 const ago = iso => {

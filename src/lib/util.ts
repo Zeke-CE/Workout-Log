@@ -1,3 +1,5 @@
+/** An id made on this device (posts, comments, sent workouts), so a retried request never doubles anything. Matches ID in shared/constants.ts. */
+export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 export const msgOf = err => (err && err.message ? err.message : String(err));
 export const fmt = n => String(Math.round(n * 10) / 10);
 export const big = n => Math.round(n).toLocaleString('en-US');

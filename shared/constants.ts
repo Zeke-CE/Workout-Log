@@ -29,9 +29,13 @@ export const RIR_RE = /^(F|10|[0-9])(-(10|[0-9]))?$/;
 export const FORMULA_START = /^[=+\-@]/;
 
 /** Size limits the database enforces. */
-export const MAX = { ops: 200, rows: 20000, name: 80, notes: 500, workouts: 60, items: 40, sets: 10, caption: 280, comment: 500, feed: 30 } as const;
+export const MAX = { ops: 200, rows: 20000, name: 80, notes: 500, workouts: 60, items: 40, sets: 10, caption: 280, comment: 500, feed: 30,
+  partners: 100, pending: 20 } as const; // pending = workouts one person has sent another that are not yet accepted or dismissed
 
-/** Post and comment ids, made by the page so a retried request never doubles anything. */
+/** A profile name (the handle people find each other by). Same rule as profiles.handle in the migrations. */
+export const HANDLE = /^[A-Za-z0-9][A-Za-z0-9 _-]{0,23}$/;
+
+/** Post, comment and sent-workout ids, made by the page so a retried request never doubles anything. */
 export const ID = /^[a-z0-9]{8,40}$/;
 
 export type Muscle = typeof MUSCLES[number];

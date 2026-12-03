@@ -76,6 +76,16 @@ describe('validators', () => {
     [{ id: 'ABC', date: d, workout: 'Push', stats }], [{ id: 'abc12345', date: 'today', workout: 'Push', stats }],
     [{ id: 'abc12345', date: d, workout: 'Push', rpe: 11, stats }], [{ id: 'abc12345', date: d, workout: 'Push', caption: 'c'.repeat(281), stats }],
   ]));
+  it('cleanHandle', () => same('cleanHandle', [['ZekeTest'], ['  a_b-c 1 '], [''], ['-lead'], ['x'.repeat(25)], ['bad!'], [7]]));
+  it('cleanShare', () => same('cleanShare', [
+    [{ id: 'abcd1234', to: 'Sam', workout: { name: 'Push', items: [{ ex: 'Bench', sets: 3, tech: [{ t: 'drop', kids: [] }], extra: 1 }] }, note: ' go ' }],
+    [{ id: 'abcd1234', to: 'Sam', workout: { name: 'Push', items: [{ ex: 'Bench', sets: 3 }] } }],
+    [{ id: 'BAD', to: 'Sam', workout: { name: 'Push', items: [{ ex: 'Bench', sets: 3 }] } }],
+    [{ id: 'abcd1234', to: '', workout: { name: 'Push', items: [{ ex: 'Bench', sets: 3 }] } }],
+    [{ id: 'abcd1234', to: 'Sam', workout: { name: 'Push', items: [] } }],
+    [{ id: 'abcd1234', to: 'Sam', workout: null }],
+    [{ id: 'abcd1234', to: 'Sam', workout: { name: 'Push', items: [{ ex: 'Bench', sets: 3 }] }, note: 'x'.repeat(281) }],
+  ]));
   it('cleanRows', () => expect([run(V.cleanRows, [[d, 1]], V.cleanBw), run(V.cleanRows, 'x', V.cleanBw)]).toMatchSnapshot());
   it('isDate and label', () => {
     expect(['2026-11-30', '2024-02-29', '2025-02-29', '2026-1-1', '', null, 20261130].map(s => V.isDate(s as any))).toMatchSnapshot();

@@ -3,12 +3,14 @@ import { DKEY, KEY, KEY6 } from './constants';
 import { $, say } from './lib/dom';
 import { msgOf, today, used } from './lib/util';
 import { addExamples, reindex, seed } from './ops';
+import type { Partner, Shared } from '../shared/types.ts';
 
 // ---------- Storage ----------
 
 /** This device's copy of the data. synced = when the database last confirmed it. */
-export type Store = { lifts: any[]; bw: any[]; workouts: any[]; exercises: any[]; posts: any[]; outbox: any[]; demo: boolean; synced?: number };
-export const blank = (): Store => ({ lifts: [], bw: [], workouts: [], exercises: [], posts: [], outbox: [], demo: false }); // posts: Feed posts, kept here only without a database
+export type Store = { lifts: any[]; bw: any[]; workouts: any[]; exercises: any[]; posts: any[]; partners: Partner[]; inbox: Shared[]; sent: Shared[]; outbox: any[]; demo: boolean; synced?: number };
+// posts: Feed posts, kept here only without a database. partners, inbox (workouts sent to you), sent: only with a database.
+export const blank = (): Store => ({ lifts: [], bw: [], workouts: [], exercises: [], posts: [], partners: [], inbox: [], sent: [], outbox: [], demo: false });
 export let S = blank();     // lifts rows follow LIFT_COLS, bw rows follow BW_COLS; exercises = the added ones; outbox = changes the database has not confirmed
 export let D = null;        // the workout being logged, kept across reloads
 let canStore = true; // false = never write (storage blocked, or saved data unreadable and left untouched)

@@ -36,6 +36,8 @@ export function reindex() {
  * { t: 'delDay', date }                  remove that day's sets and body weight (and its Feed posts)
  * Feed (see applyFeedOp): { t: 'post', id, date, workout, caption, rpe, notes_on, stats, at } / { t: 'delPost', id }
  *   { t: 'react', id, on } / { t: 'comment', id, post, text, at } / { t: 'delComment', id }
+ * Training partners (database only): { t: 'partner', handle, on } add or accept (on) / withdraw, decline or remove (off)
+ *   { t: 'share', id, to, workout, note, at } send a saved workout to a partner / { t: 'unshare', id } withdraw it, or take it out of your inbox
  * With a database, Feed changes are not kept in S: the Feed tab shows the loaded posts with the queued changes laid over them.
  * Returns the number of rows added for 'lifts' and 'bw'.
  */
@@ -56,6 +58,27 @@ export function applyOp(op) {
     });
     target.sort(byDate);
     return added;
+  }
+  if (op.t === 'partner') {
+    const was = S.partners.find(p => same(p.handle, op.handle));
+    // The database knows whether the name exists and whether they asked first; the next sync brings its answer.
+    if (!op.on) S.partners = S.partners.filter(p => p !== was);
+    else if (!was) S.partners = S.partners.concat({ handle: op.handle.trim(), state: 'out' });
+    else if (was.state === 'in') S.partners = S.partners.map(p => (p === was ? { ...p, state: 'both' } : p));
+    if (!op.on) {
+      S.inbox = S.inbox.filter(x => !same(x.from, op.handle));
+      S.sent = S.sent.filter(x => !same(x.to, op.handle));
+    }
+    return;
+  }
+  if (op.t === 'share') {
+    if (!S.sent.some(x => x.id === op.id)) S.sent = S.sent.concat({ id: op.id, to: op.to, workout: op.workout, note: op.note, at: op.at || new Date().toISOString() });
+    return;
+  }
+  if (op.t === 'unshare') {
+    S.inbox = S.inbox.filter(x => x.id !== op.id);
+    S.sent = S.sent.filter(x => x.id !== op.id);
+    return;
   }
   if (op.t === 'workouts') S.workouts = op.workouts.map(w => ({ name: w.name, items: w.items.map(x => ({ ex: x.ex, sets: x.sets, tech: plan(x.tech) })) }));
   if (op.t === 'exercise') S.exercises = S.exercises.filter(e => !same(e.name, op.ex.name)).concat({ ...op.ex, mine: true });

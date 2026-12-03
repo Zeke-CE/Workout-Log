@@ -39,6 +39,29 @@ describe('applyOp', () => {
     expect(S.lifts.map(r => r[0])).toEqual(['2026-11-02']);
     expect(S.bw).toEqual([['2026-11-02', 181]]);
   });
+  it('adds, accepts and removes training partners, and with them the workouts sent between you', () => {
+    const w = { name: 'Push', items: [{ ex: BENCH, sets: 3, tech: [] }] };
+    S.partners = [{ handle: 'Sam', state: 'in' }];
+    S.inbox = [{ id: 'in000001', from: 'Sam', workout: w, note: '', at: '2026-12-01T00:00:00.000Z' }];
+    applyOp({ t: 'partner', handle: 'sam', on: true });
+    applyOp({ t: 'partner', handle: 'Alex', on: true });
+    applyOp({ t: 'partner', handle: 'alex', on: true });
+    expect(S.partners).toEqual([{ handle: 'Sam', state: 'both' }, { handle: 'Alex', state: 'out' }]);
+    applyOp({ t: 'share', id: 'out00001', to: 'Sam', workout: w, note: 'hi', at: '2026-12-02T00:00:00.000Z' });
+    applyOp({ t: 'share', id: 'out00001', to: 'Sam', workout: w, note: 'hi', at: '2026-12-02T00:00:00.000Z' }); // a retry
+    expect(S.sent).toEqual([{ id: 'out00001', to: 'Sam', workout: w, note: 'hi', at: '2026-12-02T00:00:00.000Z' }]);
+    applyOp({ t: 'partner', handle: 'SAM', on: false });
+    expect(S.partners).toEqual([{ handle: 'Alex', state: 'out' }]);
+    expect([S.inbox, S.sent]).toEqual([[], []]);
+  });
+  it('takes a sent workout out of the inbox or the sent list', () => {
+    const w = { name: 'Push', items: [{ ex: BENCH, sets: 3, tech: [] }] };
+    S.inbox = [{ id: 'aaaaaaaa', from: 'Sam', workout: w, note: '', at: '' }];
+    S.sent = [{ id: 'bbbbbbbb', to: 'Sam', workout: w, note: '', at: '' }];
+    applyOp({ t: 'unshare', id: 'aaaaaaaa' });
+    applyOp({ t: 'unshare', id: 'bbbbbbbb' });
+    expect([S.inbox, S.sent]).toEqual([[], []]);
+  });
 });
 
 describe('act', () => {

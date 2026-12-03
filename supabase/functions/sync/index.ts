@@ -2,9 +2,9 @@
 // A change that fails its checks comes back in `rejected` (with the reason)
 // and is skipped, so it can't block the changes queued behind it. Any other failure is a server error and the page retries.
 import { MAX } from '../../../shared/constants.ts';
-import { cleanBw, cleanExercise, cleanLift, cleanPost, cleanRows, cleanWorkouts, fail, isDate, label, ValidationError } from '../../../shared/validate.ts';
+import { cleanBw, cleanExercise, cleanHandle, cleanLift, cleanPost, cleanRows, cleanShare, cleanWorkouts, fail, isDate, label, ValidationError } from '../../../shared/validate.ts';
 import { ID } from '../../../shared/constants.ts';
-import type { BwRow, LiftRow } from '../../../shared/types.ts';
+import type { BwRow, LiftRow, Partner, Shared } from '../../../shared/types.ts';
 import { bwRecord, liftRecord } from '../../../shared/rows.ts';
 import { iso, LIFT_FIELDS, liftRow, must, readAll, serve, type LiftRecord, type SupabaseClient } from '../_lib/server.ts';
 
@@ -15,6 +15,22 @@ serve(async (req, db, me) => {
   // Lift rows the person already has on a day a 'post' change names (to check there is something to share).
   const logged = async (date: string, workout: string) =>
     (must(await db.from('lifts').select('id').eq('user_id', me).eq('date', date).eq('workout', workout).limit(1)) ?? []).length > 0;
+
+  /** The person with this profile name (ignoring case). `_` is a wildcard in ilike, so it is escaped. */
+  const named = async (v: unknown) => {
+    const handle = cleanHandle(v);
+    const p = must(await db.from('profiles').select('id, handle').ilike('handle', handle.replace(/_/g, '\\_')).maybeSingle());
+    if (!p) throw fail('No one has the profile name "' + handle + '".');
+    if (p.id === me) throw fail('That is your own profile name.');
+    return p as { id: string; handle: string };
+  };
+  const asked = async (from: string, to: string) =>
+    !!must(await db.from('partners').select('user_id').eq('user_id', from).eq('partner_id', to).maybeSingle());
+  const count = async (q: PromiseLike<{ count: number | null; error: { message: string } | null }>) => {
+    const { count: n, error } = await q;
+    if (error) throw new Error(error.message);
+    return n ?? 0;
+  };
 
   /** Stores rows that are not stored yet (row_key is unique per person), 1000 at a time. */
   const addRows = async (table: 'lifts' | 'body_weight', records: Record<string, unknown>[]) => {
@@ -96,6 +112,48 @@ serve(async (req, db, me) => {
       if (c.user_id !== me && !onMine) throw fail('Only its author or the post\'s author can delete a comment.');
       must(await db.from('comments').delete().eq('id', id));
     },
+    // Training partners. Adding someone who already added you accepts their request. on: false withdraws a request,
+    // declines one, or ends a partnership, and removes any workouts the two sent each other that are still waiting.
+    partner: async op => {
+      if (op.on !== true) {
+        let them;
+        try {
+          them = await named(op.handle);
+        } catch (err) {
+          if (err instanceof ValidationError) return; // renamed or deleted: there is nothing left to remove
+          throw err;
+        }
+        for (const [a, b] of [[me, them.id], [them.id, me]]) {
+          must(await db.from('partners').delete().eq('user_id', a).eq('partner_id', b));
+          must(await db.from('shared_workouts').delete().eq('from_id', a).eq('to_id', b));
+        }
+        return;
+      }
+      const them = await named(op.handle);
+      if (await asked(me, them.id)) return;
+      if (await count(db.from('partners').select('user_id', { count: 'exact', head: true }).eq('user_id', me)) >= MAX.partners) {
+        throw fail('You can have up to ' + MAX.partners + ' training partners and requests.');
+      }
+      must(await db.from('partners').insert({ user_id: me, partner_id: them.id }));
+    },
+    share: async op => {
+      const s = cleanShare(op);
+      const was = must(await db.from('shared_workouts').select('from_id').eq('id', s.id).maybeSingle());
+      if (was) {
+        if (was.from_id !== me) throw fail('A sent workout id is not valid.');
+        return; // already sent by an earlier try
+      }
+      const them = await named(s.to);
+      if (!(await asked(me, them.id)) || !(await asked(them.id, me))) throw fail(them.handle + ' is not your training partner, so "' + s.workout.name + '" was not sent.');
+      if (await count(db.from('shared_workouts').select('id', { count: 'exact', head: true }).eq('from_id', me).eq('to_id', them.id)) >= MAX.pending) {
+        throw fail(them.handle + ' already has ' + MAX.pending + ' workouts from you waiting. "' + s.workout.name + '" was not sent.');
+      }
+      must(await db.from('shared_workouts').insert({ id: s.id, to_id: them.id, name: s.workout.name, items: s.workout.items, note: s.note }));
+    },
+    // Withdraw one you sent, or take one out of your inbox (after accepting or dismissing it). RLS limits it to those two.
+    unshare: async op => {
+      must(await db.from('shared_workouts').delete().eq('id', String(op.id)));
+    },
   };
 
   const rejected: { i: number; why: string }[] = [];
@@ -115,13 +173,17 @@ serve(async (req, db, me) => {
 
 /** Everything the page keeps for this person, in the shapes it uses. */
 async function state(db: SupabaseClient, me: string, seen: unknown) {
-  const [profile, lifts, bw, items, exercises] = await Promise.all([
+  const [profile, lifts, bw, items, exercises, pairs, shares] = await Promise.all([
     db.from('profiles').select('handle').eq('id', me).single().then(must),
     readAll<LiftRecord>((a, b) => db.from('lifts').select(LIFT_FIELDS).eq('user_id', me).order('date').order('id').range(a, b)),
     readAll<{ date: string; weight: number | string }>((a, b) => db.from('body_weight').select('date, weight').eq('user_id', me).order('date').order('id').range(a, b)),
     readAll<{ workout: string; exercise: string; sets: number; techniques: unknown }>((a, b) =>
       db.from('workout_items').select('workout, exercise, sets, techniques').eq('user_id', me).order('id').range(a, b)),
     readAll<Record<string, any>>((a, b) => db.from('exercises').select('*').order('id').range(a, b)),
+    // Row-level security returns only the rows from or to this person.
+    readAll<{ user_id: string; partner_id: string }>((a, b) => db.from('partners').select('user_id, partner_id').order('created_at').order('user_id').range(a, b)),
+    readAll<{ id: string; from_id: string; to_id: string; name: string; items: Shared['workout']['items']; note: string; created_at: string }>((a, b) =>
+      db.from('shared_workouts').select('id, from_id, to_id, name, items, note, created_at').order('created_at').order('id').range(a, b)),
   ]);
 
   // Saved workouts, in the order they were saved; each one's exercises in position order (rows were stored that way).
@@ -131,6 +193,16 @@ async function state(db: SupabaseClient, me: string, seen: unknown) {
     if (!w) workouts.push(w = { name: it.workout, items: [] });
     w.items.push({ ex: it.exercise, sets: it.sets, tech: it.techniques });
   }
+
+  // Partners and sent workouts name the other person by their current profile name.
+  const others = [...new Set([...pairs.map(p => (p.user_id === me ? p.partner_id : p.user_id)), ...shares.map(x => (x.from_id === me ? x.to_id : x.from_id))])];
+  const names = new Map((others.length ? must(await db.from('profiles').select('id, handle').in('id', others)) ?? [] : []).map(p => [p.id, p.handle] as const));
+  const handle = (id: string) => names.get(id) ?? '';
+  const partners: Partner[] = others.filter(o => pairs.some(p => p.user_id === o || p.partner_id === o)).map(o => {
+    const out = pairs.some(p => p.user_id === me && p.partner_id === o), back = pairs.some(p => p.user_id === o && p.partner_id === me);
+    return { handle: handle(o), state: out && back ? 'both' : out ? 'out' : 'in' } as Partner;
+  }).filter(p => p.handle).sort((a, b) => a.handle.toLowerCase().localeCompare(b.handle.toLowerCase()));
+  const shared = (x: typeof shares[number]): Shared => ({ id: x.id, workout: { name: x.name, items: x.items }, note: x.note, at: iso(x.created_at) });
 
   // How many posts by others are newer than the last one this device has seen on the Feed tab (the tab's badge).
   const since = typeof seen === 'string' && !isNaN(Date.parse(seen)) ? iso(seen.slice(0, 40)) : null;
@@ -148,6 +220,9 @@ async function state(db: SupabaseClient, me: string, seen: unknown) {
       equipment: r.equipment || 'none listed', mechanic: r.mechanic, mine: r.added_by === me,
     })),
     workouts,
+    partners,
+    inbox: shares.filter(x => x.to_id === me).map(x => ({ ...shared(x), from: handle(x.from_id) })),
+    sent: shares.filter(x => x.from_id === me).map(x => ({ ...shared(x), to: handle(x.to_id) })),
     lifts: lifts.map(liftRow) as LiftRow[],
     bw: bw.map(r => [r.date, Number(r.weight)] as BwRow),
   };
