@@ -22,8 +22,6 @@ jobs:
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
-      - name: Syntax-check the Apps Script backend
-        run: cp backend/Code.gs /tmp/Code.js && node --check /tmp/Code.js
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'

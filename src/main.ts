@@ -6,10 +6,10 @@ import '@fontsource/barlow-condensed/600.css';
 import '@fontsource/barlow-condensed/700.css';
 import './styles.css';
 import { startSupabase } from './auth';
-import { REMOTE, SUPABASE } from './config';
+import { REMOTE } from './config';
 import { BW_COLS, LIFT_COLS, RIR_COL, TECH_COLS } from './constants';
 import { exportCsv, importCsv } from './csv';
-import { enter, profileSheet, readSession, refresh, settleLegacy, submitGate, sync } from './db';
+import { enter, profileSheet, refresh, settleLegacy, submitGate, sync } from './db';
 import { $, say } from './lib/dom';
 import { msgOf } from './lib/util';
 import { ALL } from './ops';
@@ -95,10 +95,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) sync
 
 // The old GitHub Pages address still serves the app, so nothing queued offline there is lost; it points people to failmr.com.
 $('moved').hidden = !location.hostname.endsWith('github.io');
-// Supabase mode reads its sign-in (and any link from an email in the address) before opening.
+// With a database, read the sign-in (and any link from an email in the address) before opening.
 (async () => {
-  if (SUPABASE) setSession(await startSupabase());
-  else if (REMOTE) setSession(readSession());
+  if (REMOTE) setSession(await startSupabase());
   enter();
 })();
 loadRepdb();

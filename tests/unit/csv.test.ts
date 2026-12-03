@@ -32,4 +32,16 @@ describe('lifts CSV export → import', () => {
     await importCsv(csv);
     expect(S.lifts).toEqual(lifts);
   });
+  it('writes notes that look like formulas as text, and reads them back unchanged', async () => {
+    const lifts = [
+      ['2026-11-01', 'Push', 'Bench', 1, 8, 100, '=HYPERLINK("http://x","y")'],
+      ['2026-11-01', 'Push', 'Bench', 2, 8, 100, '+1 rep next time'],
+      ['2026-11-01', 'Push', 'Bench', 3, 8, 100, "'quoted"],
+    ];
+    const csv = toCsv(LIFT_COLS, lifts);
+    const cells = parseCsv(csv).slice(1).map(r => r[6]);
+    expect(cells).toEqual(["'=HYPERLINK(\"http://x\",\"y\")", "'+1 rep next time", "'quoted"]);
+    await importCsv(csv);
+    expect(S.lifts).toEqual(lifts);
+  });
 });

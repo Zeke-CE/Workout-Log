@@ -1,8 +1,8 @@
 # Workout Log
 
-Workout Log is a mobile-first web app built with Vite and TypeScript. It can
-run entirely in one browser, or use a Google Sheet through the Apps Script web
-app in [`backend/Code.gs`](backend/Code.gs).
+Workout Log is a mobile-first web app built with Vite and TypeScript. It runs
+on Supabase (Postgres, Auth and Edge Functions), or entirely in one browser
+with no database.
 
 Live at <https://failmr.com>. Exercise data by [RepDB](https://repdb.co).
 
@@ -17,13 +17,14 @@ npm run check      # typecheck + unit tests + end-to-end test
 npm run build      # production build in dist/
 ```
 
-The dev server talks to the live Apps Script `API_URL` in
-[`src/config.ts`](src/config.ts). To work in browser-only mode instead, create
-`.env.local` with an empty value:
+The dev server talks to the hosted Supabase project (the production data) set
+in [`src/config.ts`](src/config.ts). To work in browser-only mode instead:
 
 ```sh
-echo 'VITE_API_URL=' > .env.local
+echo 'VITE_BACKEND=local' > .env.local
 ```
+
+To use the local Supabase stack, see [Supabase backend](#supabase-backend).
 
 Where things live:
 
@@ -41,20 +42,18 @@ Where things live:
 | `tests/unit/` | Vitest unit tests. |
 | `tests/e2e/` | Playwright end-to-end tests (browser-only mode). |
 
-## Supabase backend (in progress)
+## Supabase backend
 
-The replacement for the Apps Script backend lives in `supabase/`. The live site
-still uses Apps Script until existing profiles are moved over. A build with
-`VITE_BACKEND=supabase` uses Supabase instead: sign-in with email and password,
-email confirmation, forgot password, and Delete my account (in the profile
-menu). `src/auth.ts` holds that sign-in; `src/config.ts` picks the backend.
+The backend lives in `supabase/`, and every build uses it unless
+`VITE_BACKEND=local`: sign-in with email and password, email confirmation,
+forgot password, and Delete my account (in the profile menu). `src/auth.ts`
+holds that sign-in; `src/config.ts` picks the mode.
 
 To run the page against the local stack, put this in `.env.local` (keys from
 `npx supabase status`), then `npm run dev`. Emails (confirmation, reset) land in
 the local inbox at http://127.0.0.1:54324.
 
 ```sh
-VITE_BACKEND=supabase
 VITE_SUPABASE_URL=http://127.0.0.1:54321
 VITE_SUPABASE_KEY=<ANON_KEY from npx supabase status>
 ```
@@ -62,8 +61,8 @@ VITE_SUPABASE_KEY=<ANON_KEY from npx supabase status>
 | Path | What it holds |
 | --- | --- |
 | `supabase/migrations/` | The schema: tables, row-level security, and the Feed's cross-person reads (`feed_sets`, `feed_week`). |
-| `supabase/functions/sync/` | Applies queued changes, then returns the person's data (same contract as `sync()` in `Code.gs`). |
-| `supabase/functions/feed/` | The Feed page of posts (same contract as `feed()` in `Code.gs`). |
+| `supabase/functions/sync/` | Applies queued changes, then returns the person's data. |
+| `supabase/functions/feed/` | The Feed page of posts. |
 | `supabase/functions/_lib/` | Helpers the functions share. Validation comes from `shared/validate.ts`. |
 | `tests/db/` | Tests against a local stack: results match the page's `applyOp`, retries store once, row-level security holds. |
 
@@ -210,8 +209,7 @@ rows have no rating.
 ## Feed
 
 The Feed tab lists sessions that people chose to share, newest first. Everyone
-with a profile in the same Sheet (everyone who joined with its join code) can
-see every post, applaud it and comment on it.
+who is signed in can see every post, applaud it and comment on it.
 
 - **Sharing:** after **Save workout** on Train, tap **Share this session on the
   Feed**, or tap **Share** on a day in History. A preview shows the post as it
@@ -245,153 +243,34 @@ see every post, applaud it and comment on it.
 
 ## Local/browser-only mode
 
-Set `VITE_API_URL=` (empty) in `.env.local` and run `npm run dev`. In
-browser-only mode, data is stored in that browser's local storage. Use the
-History tab to export CSV backups.
-
-## Google Sheets backend setup
-
-The backend is an Apps Script project bound to the Google Sheet that stores
-the data. The backend creates and maintains these tabs:
-
-- `Profiles`
-- `Exercises`
-- `Workouts`
-- `Lifts`
-- `Body_Weight`
-- `Config`
-
-### 1. Create the Sheet and Apps Script project
-
-1. Create a Google Sheet for the workout database.
-2. Open **Extensions → Apps Script**.
-3. Replace the default script with the contents of
-   [`backend/Code.gs`](backend/Code.gs).
-4. If importing the project with clasp, also use
-   [`backend/appsscript.json`](backend/appsscript.json).
-
-### 2. Initialize the database
-
-1. In the Apps Script editor, select `setup` as the function.
-2. Run it once.
-3. Grant the requested permissions.
-4. Confirm that the six tabs above exist.
-5. Open the `Config` tab and copy the generated `join_code`. Share this code
-   only with people allowed to create profiles.
-
-Run `setup` again only when needed. It is designed to be safe to rerun: it
-repairs headers and preserves existing rows, configuration, and the signing
-secret.
-
-### 3. Deploy the Apps Script web app
-
-1. Select **Deploy → New deployment**.
-2. Choose **Web app**.
-3. Set **Execute as** to the account that owns the Sheet.
-4. Set **Who has access** to the audience that should use the app. The
-   frontend calls the web app from a separate static origin, so the endpoint
-   must be reachable by users who are allowed to sign in.
-5. Deploy and copy the URL ending in `/exec`.
-
-Do not use the development `/dev` URL in the frontend. The `/dev` URL is
-restricted to editors of the Apps Script project and is not the production
-endpoint.
-
-### 4. Connect the static frontend
-
-In [`src/config.ts`](src/config.ts), set `PROD_API_URL` to the deployed
-`/exec` URL (or set `VITE_API_URL` in the build environment):
-
-```ts
-const PROD_API_URL = 'https://script.google.com/macros/s/DEPLOYMENT_ID/exec';
-```
-
-Do not commit a URL containing credentials or other secrets. The deployment
-URL itself is not a password; profile passcodes and the Apps Script signing
-secret remain server-side.
-
-The frontend deliberately sends POST requests without a JSON content type.
-This keeps the request CORS-simple for Apps Script. Do not change it to
-`Content-Type: application/json` unless the endpoint's cross-origin behavior
-is re-tested.
-
-### 5. Verify the deployment
-
-Open the deployed static frontend and verify this sequence:
-
-1. The sign-in screen appears instead of the local demo.
-2. Create a profile using the `join_code`.
-3. Build and save a workout.
-4. Log at least one set and body-weight value.
-5. Refresh the page and confirm the values remain.
-6. Open the Sheet and confirm rows were added to `Profiles`, `Workouts`,
-   `Lifts`, and `Body_Weight`.
-7. Sign out, create or sign in to a second profile, and confirm the first
-   profile's data is not visible.
-8. Temporarily disconnect the network, make a change, reconnect, and confirm
-   the sync status eventually reports that it was saved.
-
-If a deployment is updated, use **Deploy → Manage deployments → Edit** and
-create a new version. Keep the same deployment URL so the static frontend does
-not need another configuration change.
-
-### Updating a deployment for intensity techniques
-
-Do this before deploying the new frontend. An older backend still saves
-straight sets, but it rejects sub-set rows and drops the planned sub-sets of
-saved workouts.
-
-1. Paste the new [`backend/Code.gs`](backend/Code.gs) into the Apps Script
-   editor.
-2. Run `setup` once. It adds the `sub`, `technique`, `rest_s` and `rom`
-   headers to `Lifts` and `techniques` to `Workouts`. Existing rows are kept.
-3. **Deploy → Manage deployments → Edit**, choose **New version**, deploy.
-4. Deploy the new frontend.
-
-### Updating a deployment for RIR
-
-Do this before deploying the new frontend. An older backend rejects any
-set saved with an RIR rating.
-
-1. Paste the new [`backend/Code.gs`](backend/Code.gs) into the Apps Script
-   editor.
-2. Run `setup` once. It adds the `rir` header to `Lifts`, kept as plain text.
-   Existing rows are kept. (The new backend reads the 13th column, so it needs
-   `setup` before it can sync.)
-3. **Deploy → Manage deployments → Edit**, choose **New version**, deploy.
-4. Deploy the new frontend.
-5. Check: save a set with RIR 1–2, reload, and confirm the grey 1–2 shows on
-   that set next session and `1-2` is in the `rir` cell.
-
-### Updating a deployment for the Feed
-
-Do this before deploying the new frontend. An older backend answers the
-Feed tab with "Unknown request." and rejects posts, applause and comments.
-
-1. Paste the new [`backend/Code.gs`](backend/Code.gs) into the Apps Script
-   editor.
-2. Run `setup` once. It adds the `Posts`, `Reactions` and `Comments` tabs.
-   Existing tabs and rows are kept.
-3. **Deploy → Manage deployments → Edit**, choose **New version**, deploy.
-4. Deploy the new frontend.
-5. Check with two profiles: share a session from one, then from the other
-   open Feed, applaud and comment; back on the first, the Feed tab shows a
-   badge and the comment.
+Put `VITE_BACKEND=local` in `.env.local` and run `npm run dev`. In
+browser-only mode there is no sign-in, and data is stored in that browser's
+local storage (the first run shows example data). Use the History tab to
+export CSV backups. The unit and end-to-end tests run in this mode.
 
 ## Data and security notes
 
-- The Sheet contains profile salts and passcode hashes, not plain-text
-  passcodes.
-- The signing secret is stored in Apps Script Script Properties, not in the
-  Sheet or frontend.
-- The backend validates dates, numbers, names, notes, workout sizes, and
-  exercise metadata.
-- Values beginning with `=`, `+`, `-`, or `@` are protected from being
-  interpreted as formulas when written to the Sheet.
-- Keep the Sheet and Apps Script project access restricted to trusted
-  administrators.
-- Make regular copies or exports of the Sheet. The app's sync design avoids
-  duplicate retries, but it does not replace Google Sheet backups.
+- Sign-in is Supabase Auth (email and password). Row-level security on every
+  table lets a person read and change only their own rows; the Feed's
+  cross-person reads go through `feed_sets` and `feed_week`, which leave out
+  body weight and unshared notes.
+- The Edge Functions run as the signed-in person, so row-level security
+  applies inside them too. The service-role key is used only by the `account`
+  function (to delete the signed-in person's sign-in) and by
+  `scripts/sheet-import.ts` (from the environment). It never reaches the page.
+- Every change passes the validators in `shared/validate.ts` (dates, numbers,
+  names, notes, workout sizes, exercise metadata) before it is stored.
+- CSV export puts a `'` in front of a text cell that starts with `=`, `+`, `-`
+  or `@`, so a spreadsheet shows it as text instead of running it as a
+  formula. Importing the file takes the `'` off again.
+
+## The old Apps Script backend
+
+Until 2026-12-01 the app ran on a Google Sheet through the Apps Script web app
+in [`backend/Code.gs`](backend/Code.gs). It is archived: see
+[`backend/README.md`](backend/README.md) for why it is kept and how it was set up.
+The column lists in the sections above describe that Sheet; the Supabase tables
+are defined in `supabase/migrations/`.
 
 ## Validation
 
@@ -400,16 +279,8 @@ npm run check
 ```
 
 That runs the TypeScript check (strict for `shared/`), the Vitest unit tests
-(`tests/unit/`, including `parity.test.ts`, which fails if `backend/Code.gs`
-and `shared/` disagree on a constant or a validation rule) and the
-Playwright end-to-end test (`tests/e2e/`, browser-only mode against a
-production build). GitHub Actions runs the same on every push and pull request,
-plus a syntax check of the backend:
-
-```sh
-cp backend/Code.gs /tmp/workout-log-Code.js && node --check /tmp/workout-log-Code.js
-```
-
-The Apps Script backend still needs one real deployment test because
-`SpreadsheetApp`, `LockService`, `CacheService`, and `PropertiesService` are
-only available inside Apps Script.
+(`tests/unit/`, including `validate.test.ts`, a snapshot of what the
+validators accept and the messages they give) and the Playwright end-to-end
+test (`tests/e2e/`, browser-only mode against a production build). GitHub
+Actions runs the same on every push and pull request, plus the Supabase tests
+(`npm run test:db`, `npm run test:e2e:supabase`) against a local stack.

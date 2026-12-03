@@ -1,5 +1,4 @@
-// Values the page and the database must agree on. The page imports them from here; the Supabase functions will too.
-// backend/Code.gs (Apps Script, which can't import) keeps its own copy: tests/unit/parity.test.ts fails if the two drift.
+// Values the page and the database must agree on. The page and the Supabase functions both import them from here.
 
 /** Muscle groups: an exercise's Primary/Secondary columns, the Trends groups. */
 export const MUSCLES = ['abdominals', 'abductors', 'adductors', 'biceps', 'calves', 'chest', 'forearms', 'glutes', 'hamstrings', 'lats',

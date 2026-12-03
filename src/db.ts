@@ -1,5 +1,5 @@
 import { callFunction, deleteAccount, drawSupabaseGate, signOutSupabase, submitSupabaseGate } from './auth';
-import { API_URL, REMOTE, SUPABASE } from './config';
+import { REMOTE } from './config';
 import { KEY, LKEY, SKEY } from './constants';
 import { $, h, say } from './lib/dom';
 import { msgOf } from './lib/util';
@@ -15,25 +15,10 @@ import { setView } from './views/nav';
 
 // ---------- The database: profiles and syncing ----------
 
+/** One call to a database function. Who is asking comes from the Supabase sign-in, not from the body. */
 export async function api(body) {
-  if (SUPABASE) {
-    const { action, token, ...rest } = body; // the Supabase functions read who you are from the sign-in, not a token in the body
-    return callFunction(action, rest);
-  }
-  let res, o;
-  try {
-    // Sent as plain text on purpose: that keeps it a "simple" request, and Apps Script cannot answer a CORS preflight.
-    res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(body) });
-  } catch (err) {
-    throw Object.assign(new Error(`Could not reach the database (${msgOf(err)}).`), { code: 'offline' });
-  }
-  try {
-    o = await res.json();
-  } catch (err) {
-    throw Object.assign(new Error(`The database sent a reply that could not be read (HTTP ${res.status}).`), { code: 'server' });
-  }
-  if (!o || !o.ok) throw Object.assign(new Error((o && o.error) || 'The database sent an empty reply.'), { code: (o && o.code) || 'server' });
-  return o;
+  const { action, ...rest } = body;
+  return callFunction(action, rest);
 }
 
 export const net = { busy: false, again: false, err: '', fresh: 0 }; // fresh = posts by others newer than the Feed last shown here
@@ -48,7 +33,7 @@ export async function sync() {
   const who = session, sent = Math.min(S.outbox.length, 100);
   try {
     const ops = S.outbox.slice(0, sent);
-    const res = await api({ action: 'sync', token: who.token, ops, seen: feedSeen() });
+    const res = await api({ action: 'sync', ops, seen: feedSeen() });
     if (session !== who) return; // signed out while the request was in the air
     // Feed changes the database now has: keep showing them until the Feed is next loaded.
     const out = new Set(res.rejected.map(r => r.i)), posted = ops.filter((op, i) => !out.has(i) && (FEED_OPS.has(op.t) || op.t === 'delDay'));
@@ -110,7 +95,7 @@ export function enter() {
   $('who').textContent = session ? session.profile : '';
   if (session) $('who').setAttribute('aria-label', `Profile ${session.profile}: sync and sign out`);
   if (REMOTE && !session) {
-    drawGate();
+    drawSupabaseGate();
     drawSync();
     drawLegacy();
     return setView('Gate');
@@ -127,23 +112,6 @@ export function enter() {
   sync();
 }
 
-const gate = { mode: 'login', busy: false };
-function drawGate() {
-  if (SUPABASE) return drawSupabaseGate();
-  const fresh = gate.mode === 'signup';
-  $('gmode').replaceChildren(...[['Sign in', 'login'], ['New profile', 'signup']].map(([text, mode]) => h('button', {
-    type: 'button', 'aria-pressed': String(gate.mode === mode),
-    onclick: () => { gate.mode = mode; say('gstatus', ''); drawGate(); },
-  }, text)));
-  $('gjoinWrap').hidden = !fresh;
-  $('gpass').autocomplete = fresh ? 'new-password' : 'current-password';
-  $('ghint').textContent = fresh
-    ? 'Each profile has its own workouts, sets and body weight, kept apart from everyone else’s. The join code comes from the person who runs this log. A forgotten passcode can only be reset by that person, so pick one you will remember.'
-    : 'Sign in to your profile. Your data lives in the shared database, so it follows you to any phone or computer.';
-  $('ggo').textContent = gate.busy ? 'One moment…' : fresh ? 'Make profile' : 'Sign in';
-  $('ggo').disabled = gate.busy;
-}
-
 /** Signed in: remember who (so the app opens offline next time) and open it. */
 function signedIn(s) {
   setSession(s);
@@ -153,51 +121,16 @@ function signedIn(s) {
   enter();
 }
 
-export async function submitGate(ev) {
-  if (SUPABASE) return submitSupabaseGate(ev, signedIn);
-  ev.preventDefault();
-  if (gate.busy) return;
-  const profile = $('gname').value.trim(), passcode = $('gpass').value;
-  if (!profile || !passcode) return say('gstatus', 'Enter a profile name and a passcode.', 'err');
-  gate.busy = true;
-  drawGate();
-  say('gstatus', '');
-  try {
-    const res = await api({ action: gate.mode, profile, passcode, join: $('gjoin').value.trim() });
-    setSession({ profile: res.profile, token: res.token });
-    try {
-      localStorage.setItem(SKEY, JSON.stringify(session));
-    } catch (err) { /* storage is blocked: signed in until the page closes; load() explains */ }
-    $('gpass').value = '';
-    $('gjoin').value = '';
-    gate.busy = false;
-    enter();
-  } catch (err) {
-    gate.busy = false;
-    drawGate();
-    say('gstatus', msgOf(err), 'err');
-  }
-}
-
-export function readSession() {
-  try {
-    const o = JSON.parse(localStorage.getItem(SKEY));
-    return o && typeof o.profile === 'string' && typeof o.token === 'string' ? o : null;
-  } catch (err) {
-    return null; // blocked or unreadable: ask to sign in
-  }
-}
+export const submitGate = ev => submitSupabaseGate(ev, signedIn);
 
 /** The database no longer accepts the saved sign-in. Unsent changes stay on this device until the profile signs in again. */
 export function reSignIn() {
-  const name = session.profile;
   try {
     localStorage.removeItem(SKEY);
   } catch (err) { /* storage is blocked, so nothing was stored */ }
   setSession(null);
-  if (SUPABASE) signOutSupabase();
+  signOutSupabase();
   enter();
-  if ($('gname') && !SUPABASE) $('gname').value = name;
   say('gstatus', 'Please sign in again to keep syncing. Nothing on this device was lost.', 'err');
 }
 
@@ -206,11 +139,11 @@ export function profileSheet() {
   openSheet(session.profile, [
     h('p', {}, $('sync').textContent || 'Not synced yet.'),
     h('button', { type: 'button', onclick: () => { closeSheet(); sync(); } }, 'Sync now'),
-    h('button', { type: 'button', class: 'danger', onclick: signOut }, SUPABASE ? 'Sign out' : 'Sign out or switch profile'),
+    h('button', { type: 'button', class: 'danger', onclick: signOut }, 'Sign out'),
     h('p', { class: 'hint' }, n
       ? `${n} change(s) have not reached the database yet. If you sign out now they stay on this device and upload the next time ${session.profile} signs in here.`
       : 'Signing out removes this profile’s copy from this device. Everything stays in the database.'),
-    SUPABASE && h('details', {},
+    h('details', {},
       h('summary', {}, 'Delete my account'),
       h('p', { class: 'hint' }, 'This permanently deletes your account, every workout, set and body weight, your saved workouts, and your Feed posts, applause and comments. Exercises you added stay for others to use. To keep a copy, export CSV files on the History tab first.'),
       h('button', { type: 'button', class: 'danger', onclick: removeAccount }, 'Delete my account')),
@@ -225,7 +158,7 @@ function signOut() {
     localStorage.removeItem(SKEY);
   } catch (err) { /* storage is blocked, so nothing was stored */ }
   setSession(null);
-  if (SUPABASE) signOutSupabase();
+  signOutSupabase();
   net.err = '';
   enter();
 }

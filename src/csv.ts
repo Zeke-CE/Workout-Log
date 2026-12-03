@@ -13,18 +13,28 @@ import { XWALK } from './views/map';
 
 export { parseCsv };
 
+/**
+ * A text cell that starts with = + - @ gets a leading ' so a spreadsheet opening the file shows it as text instead of running it
+ * as a formula (CSV injection). importCsv takes the ' off again. Numbers are written as they are.
+ */
 export function toCsv(header, rows) {
-  const cell = v => { const s = String(v ?? ''); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const cell = v => {
+    let s = String(v ?? '');
+    if (typeof v === 'string' && FORMULA_START.test(s)) s = "'" + s;
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
   return [header, ...rows].map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
 }
 
-/** RFC 4180 parser: quoted fields, doubled quotes, commas and line breaks inside quotes. */
+/** Undoes toCsv's ' in front of a cell that starts like a formula. */
+const unescapeCell = (c: string) => (c[0] === "'" && FORMULA_START.test(c.slice(1)) ? c.slice(1) : c);
+
 /**
  * Reads one tab saved as CSV: Lifts (7 columns, 11 with technique sub-sets, 12 with reps in reserve), Body_Weight (2), Exercises (header starts Exercise, Primary) or
  * Workouts (one column per workout). Any bad row stops that file; exact repeats are skipped. Returns a message.
  */
 export function importCsv(text) {
-  const rows = parseCsv(text.replace(/^﻿/, '')).map((r, i) => ({ r: r.map(c => c.trim()), line: i + 1 })).filter(x => x.r.some(Boolean));
+  const rows = parseCsv(text.replace(/^﻿/, '')).map((r, i) => ({ r: r.map(c => unescapeCell(c.trim())), line: i + 1 })).filter(x => x.r.some(Boolean));
   if (!rows.length) throw new Error('The file has no data rows.');
   const head = rows[0].r.map(c => c.toLowerCase());
   if (head[0] === 'exercise' && head[1] === 'primary') return importExercises(rows.slice(1));

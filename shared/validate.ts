@@ -1,5 +1,5 @@
-// Checks every change before the database stores it. A TypeScript port of the clean* validators in backend/Code.gs, with the
-// same rules and messages: tests/unit/parity.test.ts runs both on the same inputs. Pure functions, so they run in the browser,
+// Checks every change before the database stores it. First ported from the clean* validators in backend/Code.gs (now archived)
+// with the same rules and messages; tests/unit/validate.test.ts pins the results. Pure functions, so they run in the browser,
 // in Node (tests) and in Deno (Supabase Edge Functions); imports carry their .ts extension for Deno.
 import { EQUIP, FINE, ID, MAX, MECHANICS, MUSCLES, RIRS, RIR_RE, SUB, TECHNIQUES } from './constants.ts';
 import type { FineMuscle, Muscle } from './constants.ts';

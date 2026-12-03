@@ -4,7 +4,7 @@ import { defineConfig, devices } from '@playwright/test';
 // The app in Supabase mode against the local stack (`npx supabase start` + `npx supabase functions serve`). Emails land in
 // the stack's Mailpit inbox, where the tests read the confirmation and reset links. Port 4180 is an allowed redirect.
 const status = JSON.parse(execSync('npx supabase status -o json', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
-const env = `VITE_BACKEND=supabase VITE_SUPABASE_URL=${status.API_URL} VITE_SUPABASE_KEY=${status.ANON_KEY}`;
+const env = `VITE_SUPABASE_URL=${status.API_URL} VITE_SUPABASE_KEY=${status.ANON_KEY}`;
 
 export default defineConfig({
   testDir: 'tests/e2e-supabase',

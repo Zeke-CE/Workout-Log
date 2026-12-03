@@ -13,7 +13,7 @@ const CORS = {
 export const reply = (o: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(o), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 
-/** Same reply shape as the Apps Script backend: { ok: true, ... } or { ok: false, error, code }. */
+/** Every reply is { ok: true, ... } or { ok: false, error, code }. */
 export function serve(handler: (req: Record<string, any>, db: SupabaseClient, me: string) => Promise<Record<string, unknown>>) {
   Deno.serve(async (request: Request) => {
     if (request.method === 'OPTIONS') return new Response('ok', { headers: CORS });

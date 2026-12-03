@@ -6,7 +6,7 @@ export default defineConfig({
     environment: 'jsdom', // the page's modules are imported to compare results with applyOp
     include: ['tests/db/**/*.test.ts'],
     setupFiles: ['tests/unit/setup.ts'],
-    env: { VITE_API_URL: '' },
+    env: { VITE_BACKEND: 'local' },
     testTimeout: 30_000,
     hookTimeout: 30_000,
   },
