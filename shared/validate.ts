@@ -1,9 +1,9 @@
 // Checks every change before the database stores it. First ported from the clean* validators in backend/Code.gs (now archived)
 // with the same rules and messages; tests/unit/validate.test.ts pins the results. Pure functions, so they run in the browser,
 // in Node (tests) and in Deno (Supabase Edge Functions); imports carry their .ts extension for Deno.
-import { EQUIP, FINE, ID, MAX, MECHANICS, MUSCLES, RIRS, RIR_RE, SUB, TECHNIQUES } from './constants.ts';
+import { EQUIP, FINE, HANDLE, ID, MAX, MECHANICS, MUSCLES, RIRS, RIR_RE, SUB, TECHNIQUES } from './constants.ts';
 import type { FineMuscle, Muscle } from './constants.ts';
-import type { BwRow, ExerciseInput, LiftRow, Post, PostStats, StraightRow, TechPlan, Workout } from './types.ts';
+import type { BwRow, ExerciseInput, LiftRow, Post, PostStats, Shared, StraightRow, TechPlan, Workout } from './types.ts';
 
 /** A rejected change. `userMessage` is written for the person using the app. code: 'invalid' | 'auth' | 'server'. */
 export class ValidationError extends Error {
@@ -149,4 +149,17 @@ export function cleanPost(op: Record<string, any>): Post {
     caption: label(op.caption == null ? '' : op.caption, 'Caption', MAX.caption),
     rpe, notes_on: op.notes_on === true, stats: cleanStats(op.stats),
   };
+}
+
+/** A profile name to look someone up by. */
+export function cleanHandle(v: unknown): string {
+  const s = typeof v === 'string' ? v.trim() : '';
+  if (!HANDLE.test(s)) throw fail('"' + String(v ?? '').slice(0, 40) + '" is not a profile name: 1 to 24 letters, numbers, spaces, _ or -.');
+  return s;
+}
+
+/** A 'share' op: one saved workout sent to a training partner, with an optional note. */
+export function cleanShare(op: Record<string, any>): Omit<Shared, 'at' | 'from'> & { to: string } {
+  if (!ID.test(String(op.id))) throw fail('A sent workout id is not valid.');
+  return { id: op.id, to: cleanHandle(op.to), workout: cleanWorkouts([op.workout])[0], note: label(op.note == null ? '' : op.note, 'Note', MAX.caption) };
 }

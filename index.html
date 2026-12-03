@@ -158,6 +158,18 @@
       </ul>
     </details>
   </section>
+  <section id="vPartners" hidden>
+    <p id="pintro" class="hint"></p>
+    <p id="pstatus" class="status" role="status" aria-live="polite"></p>
+    <div id="pinbox" class="stack"></div>
+    <h2>Training partners</h2>
+    <ul id="plist" class="list"></ul>
+    <form id="pform" class="card">
+      <label>Add a partner by profile name <input id="phandle" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24"></label>
+      <button type="submit">Add partner</button>
+    </form>
+    <div id="psent" class="stack"></div>
+  </section>
   <footer class="hint credits">Exercise data by <a href="https://repdb.co" target="_blank" rel="nofollow noopener">RepDB (repdb.co)</a></footer>
 </main>
 
@@ -167,6 +179,7 @@
   <button class="tab" id="tabBuild" type="button" aria-pressed="false">Build</button>
   <button class="tab" id="tabHistory" type="button" aria-pressed="false">History</button>
   <button class="tab" id="tabFeed" type="button" aria-pressed="false">Feed<span id="feedBadge" class="badge" hidden></span></button>
+  <button class="tab" id="tabPartners" type="button" aria-pressed="false">Partners<span id="partnerBadge" class="badge" hidden></span></button>
 </div></nav>
 
 <div id="sheet" hidden><div role="dialog" aria-modal="true" aria-labelledby="sheetTitle">

@@ -69,6 +69,8 @@ function exerciseCard(it, i, hist) {
   return h('article', { class: 'card' },
     h('div', { class: 'between' }, h('h3', { style: 'text-transform:none' }, it.ex),
       h('div', { class: 'acts' },
+        h('button', { type: 'button', class: 'mini', 'aria-label': `Move ${it.ex} up`, disabled: i === 0, onclick: again(() => D.items.splice(i - 1, 2, it, D.items[i - 1])) }, '↑'),
+        h('button', { type: 'button', class: 'mini', 'aria-label': `Move ${it.ex} down`, disabled: i === D.items.length - 1, onclick: again(() => D.items.splice(i, 2, D.items[i + 1], it)) }, '↓'),
         h('button', { type: 'button', 'aria-label': `Swap ${it.ex} for another exercise`, onclick: () => swap(it, e) }, 'Swap'),
         h('button', { type: 'button', class: 'mini', 'aria-label': `Remove ${it.ex} from this session`, onclick: () => dropItem(it) }, '✕'))),
     e ? chips(e, true) : h('button', { type: 'button', onclick: () => exerciseForm({ name: it.ex, lock: true }) }, 'Not in the exercise database yet: add its muscles'),

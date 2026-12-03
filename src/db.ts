@@ -9,6 +9,7 @@ import { D, S, blank, dataKey, draftKey, load, persist, session, setS, setSessio
 import { B, buildPicker, drawBuild } from './views/build';
 import { F, FEED_OPS, drawBadge, drawFeed, feedSeen, loadFeed, resetFeed, typingIn } from './views/feed';
 import { drawHistory, hist } from './views/history';
+import { drawPartners } from './views/partners';
 import { drawTrain } from './views/train';
 import { drawTrends } from './views/trends';
 import { setView } from './views/nav';
@@ -40,7 +41,8 @@ export async function sync() {
     F.applied.push(...posted);
     if (typeof res.fresh === 'number') net.fresh = res.fresh;
     const later = S.outbox.slice(sent); // changes made while the request was in the air: put them back on top
-    setS({ ...blank(), lifts: res.lifts, bw: res.bw, workouts: res.workouts, exercises: res.exercises, synced: Date.now() });
+    setS({ ...blank(), lifts: res.lifts, bw: res.bw, workouts: res.workouts, exercises: res.exercises,
+      partners: res.partners || [], inbox: res.inbox || [], sent: res.sent || [], synced: Date.now() });
     reindex();
     later.forEach(op => { applyOp(op); S.outbox.push(op); });
     net.err = '';
@@ -86,11 +88,12 @@ export function refresh() {
   drawBadge();
   if (!$('vTrends').hidden) drawTrends();
   if (!$('vFeed').hidden && !typingIn('vFeed')) drawFeed();
+  drawPartners(); // also the tab's badge; the add form is not redrawn, so typing in it is safe
 }
 
 /** Shows the sign-in screen, or loads the signed-in profile (or this browser's own data when there is no database). */
 export function enter() {
-  ['warn', 'tstatus', 'bstatus', 'dstatus', 'hstatus', 'estatus', 'gstatus', 'fstatus', 'fload'].forEach(id => say(id, ''));
+  ['warn', 'tstatus', 'bstatus', 'dstatus', 'hstatus', 'estatus', 'gstatus', 'fstatus', 'fload', 'pstatus'].forEach(id => say(id, ''));
   $('who').hidden = !session;
   $('who').textContent = session ? session.profile : '';
   if (session) $('who').setAttribute('aria-label', `Profile ${session.profile}: sync and sign out`);
@@ -145,7 +148,7 @@ export function profileSheet() {
       : 'Signing out removes this profile’s copy from this device. Everything stays in the database.'),
     h('details', {},
       h('summary', {}, 'Delete my account'),
-      h('p', { class: 'hint' }, 'This permanently deletes your account, every workout, set and body weight, your saved workouts, and your Feed posts, applause and comments. Exercises you added stay for others to use. To keep a copy, export CSV files on the History tab first.'),
+      h('p', { class: 'hint' }, 'This permanently deletes your account, every workout, set and body weight, your saved workouts, and your Feed posts, applause and comments, your training partners and the workouts sent between you. Exercises you added stay for others to use. To keep a copy, export CSV files on the History tab first.'),
       h('button', { type: 'button', class: 'danger', onclick: removeAccount }, 'Delete my account')),
   ]);
 }

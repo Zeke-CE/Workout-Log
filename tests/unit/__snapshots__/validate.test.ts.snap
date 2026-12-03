@@ -162,6 +162,53 @@ exports[`validators > cleanExercise 1`] = `
 ]
 `;
 
+exports[`validators > cleanHandle 1`] = `
+[
+  [
+    "["ZekeTest"]",
+    {
+      "ok": "ZekeTest",
+    },
+  ],
+  [
+    "["  a_b-c 1 "]",
+    {
+      "ok": "a_b-c 1",
+    },
+  ],
+  [
+    "[""]",
+    {
+      "error": """ is not a profile name: 1 to 24 letters, numbers, spaces, _ or -.",
+    },
+  ],
+  [
+    "["-lead"]",
+    {
+      "error": ""-lead" is not a profile name: 1 to 24 letters, numbers, spaces, _ or -.",
+    },
+  ],
+  [
+    "["xxxxxxxxxxxxxxxxxxxxxxxxx"]",
+    {
+      "error": ""xxxxxxxxxxxxxxxxxxxxxxxxx" is not a profile name: 1 to 24 letters, numbers, spaces, _ or -.",
+    },
+  ],
+  [
+    "["bad!"]",
+    {
+      "error": ""bad!" is not a profile name: 1 to 24 letters, numbers, spaces, _ or -.",
+    },
+  ],
+  [
+    "[7]",
+    {
+      "error": ""7" is not a profile name: 1 to 24 letters, numbers, spaces, _ or -.",
+    },
+  ],
+]
+`;
+
 exports[`validators > cleanLift 1`] = `
 [
   [
@@ -664,6 +711,86 @@ exports[`validators > cleanRows 1`] = `
   {
     "error": "Too many rows in one change.",
   },
+]
+`;
+
+exports[`validators > cleanShare 1`] = `
+[
+  [
+    "[{"id":"abcd1234","to":"Sam","workout":{"name":"Push","items":[{"ex":"Bench","sets":3,"tech":[{"t":"drop","kids":[]}],"extra":1}]},"note":" go "}]",
+    {
+      "ok": {
+        "id": "abcd1234",
+        "note": "go",
+        "to": "Sam",
+        "workout": {
+          "items": [
+            {
+              "ex": "Bench",
+              "sets": 3,
+              "tech": [
+                {
+                  "kids": [],
+                  "t": "drop",
+                },
+              ],
+            },
+          ],
+          "name": "Push",
+        },
+      },
+    },
+  ],
+  [
+    "[{"id":"abcd1234","to":"Sam","workout":{"name":"Push","items":[{"ex":"Bench","sets":3}]}}]",
+    {
+      "ok": {
+        "id": "abcd1234",
+        "note": "",
+        "to": "Sam",
+        "workout": {
+          "items": [
+            {
+              "ex": "Bench",
+              "sets": 3,
+              "tech": [],
+            },
+          ],
+          "name": "Push",
+        },
+      },
+    },
+  ],
+  [
+    "[{"id":"BAD","to":"Sam","workout":{"name":"Push","items":[{"ex":"Bench","sets":3}]}}]",
+    {
+      "error": "A sent workout id is not valid.",
+    },
+  ],
+  [
+    "[{"id":"abcd1234","to":"","workout":{"name":"Push","items":[{"ex":"Bench","sets":3}]}}]",
+    {
+      "error": """ is not a profile name: 1 to 24 letters, numbers, spaces, _ or -.",
+    },
+  ],
+  [
+    "[{"id":"abcd1234","to":"Sam","workout":{"name":"Push","items":[]}}]",
+    {
+      "error": ""Push" needs 1 to 40 exercises.",
+    },
+  ],
+  [
+    "[{"id":"abcd1234","to":"Sam","workout":null}]",
+    {
+      "error": "Workout name is missing.",
+    },
+  ],
+  [
+    "[{"id":"abcd1234","to":"Sam","workout":{"name":"Push","items":[{"ex":"Bench","sets":3}]},"note":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}]",
+    {
+      "error": "Note is longer than 280 characters.",
+    },
+  ],
 ]
 `;
 

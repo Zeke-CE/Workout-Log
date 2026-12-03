@@ -24,6 +24,11 @@ export type ExerciseInput = { name: string; primary: Muscle[]; secondary: Muscle
 export type PostStats = { sets: number; sub: number; load: number; bests: number; hi: string[]; mus: [Muscle, number][] };
 export type Post = { id: string; date: string; workout: string; caption: string; rpe: number | ''; notes_on: boolean; stats: PostStats };
 
+/** A training partner. both = partners; out = you asked and they have not accepted; in = they asked you. */
+export type Partner = { handle: string; state: 'both' | 'out' | 'in' };
+/** A saved workout sent from one partner to another, waiting in the recipient's inbox until accepted or dismissed. */
+export type Shared = { id: string; from?: string; to?: string; workout: Workout; note: string; at: string };
+
 /** Every change to the data is one of these (see applyOp in src/ops.ts and the apply table in supabase/functions/sync). */
 export type Op =
   | { t: 'lifts'; rows: LiftRow[] }
@@ -36,4 +41,7 @@ export type Op =
   | { t: 'delPost'; id: string }
   | { t: 'react'; id: string; on: boolean }
   | { t: 'comment'; id: string; post: string; text: string; at?: string }
-  | { t: 'delComment'; id: string };
+  | { t: 'delComment'; id: string }
+  | { t: 'partner'; handle: string; on: boolean }
+  | { t: 'share'; id: string; to: string; workout: Workout; note: string; at?: string }
+  | { t: 'unshare'; id: string };

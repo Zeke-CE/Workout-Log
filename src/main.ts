@@ -19,6 +19,7 @@ import { mountBuildPicker, resetBuild, saveBuilt } from './views/build';
 import { justSaved, loadFeed, shareSheet } from './views/feed';
 import { drawHistory, hist } from './views/history';
 import { loadRepdb } from './views/map';
+import { addPartner } from './views/partners';
 import { exerciseForm } from './views/picker';
 import { addToSession, drawTrain, pickWorkout, saveSession } from './views/train';
 import { drawTrends, getDash, plotBuilder, setDash, view } from './views/trends';
@@ -30,7 +31,7 @@ import { setView } from './views/nav';
 window.addEventListener('error', ev => say('warn', `App error: ${ev.message}`, 'err'));
 window.addEventListener('unhandledrejection', ev => say('warn', `App error: ${msgOf(ev.reason)}`, 'err'));
 
-['Trends', 'Train', 'Build', 'History', 'Feed'].forEach(v => $('tab' + v).addEventListener('click', () => setView(v)));
+['Trends', 'Train', 'Build', 'History', 'Feed', 'Partners'].forEach(v => $('tab' + v).addEventListener('click', () => setView(v)));
 $('sheetX').addEventListener('click', () => { const cancel = sheetCancel; closeSheet(); if (cancel) cancel(); });
 $('demoClear').addEventListener('click', () => {
   try {
@@ -51,6 +52,7 @@ $('tbody').addEventListener('input', ev => { D.body = ev.target.value; saveDraft
 $('tadd').addEventListener('click', addToSession);
 $('tsave').addEventListener('click', saveSession);
 $('tshare').addEventListener('click', () => justSaved && shareSheet(justSaved.date, justSaved.workout));
+$('pform').addEventListener('submit', addPartner);
 $('fmore').addEventListener('click', () => loadFeed(true));
 $('bsave').addEventListener('click', saveBuilt);
 $('bcancel').addEventListener('click', () => { say('bstatus', ''); resetBuild(); });

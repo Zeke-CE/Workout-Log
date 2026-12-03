@@ -15,7 +15,7 @@ test('browser-only mode: every tab draws, and a session saves and shows in Histo
   await expect(page.locator('#moved')).toBeHidden(); // the "moved to failmr.com" notice is only for the old github.io address
   await expect(page.locator('footer.credits a[href="https://repdb.co"]')).toHaveText('RepDB (repdb.co)'); // RepDB license term 2
 
-  for (const tab of ['Train', 'Build', 'History', 'Feed', 'Trends']) {
+  for (const tab of ['Train', 'Build', 'History', 'Feed', 'Partners', 'Trends']) {
     await page.locator(`#tab${tab}`).click();
     await expect(page.locator(`#v${tab}`)).toBeVisible();
   }
@@ -49,4 +49,31 @@ test('browser-only mode: every tab draws, and a session saves and shows in Histo
 
   expect(errors).toEqual([]);
   await expect(page.locator('#warn')).not.toContainText('App error');
+});
+
+test('Train: exercises move up and down, and keep the new order across a reload', async ({ page }) => {
+  await page.goto('./');
+  await page.locator('#tabTrain').click();
+  await page.locator('#tworkout').selectOption('Push');
+  const names = () => page.locator('#tex h3').allTextContents();
+  const first = (await names())[0], second = (await names())[1];
+  await expect(page.getByRole('button', { name: `Move ${first} up` })).toBeDisabled();
+  await page.locator('#t0w0').fill('100'); // what was typed moves with its exercise
+  await page.getByRole('button', { name: `Move ${first} down` }).click();
+  expect((await names()).slice(0, 2)).toEqual([second, first]);
+  await expect(page.locator('#t1w0')).toHaveValue('100');
+
+  await page.reload(); // the draft keeps the order
+  await page.locator('#tabTrain').click();
+  expect((await names()).slice(0, 2)).toEqual([second, first]);
+  await page.getByRole('button', { name: `Move ${first} up` }).click();
+  expect((await names()).slice(0, 2)).toEqual([first, second]);
+  await expect(page.locator('#t0w0')).toHaveValue('100');
+});
+
+test('browser-only mode: the Partners tab says partners need an account', async ({ page }) => {
+  await page.goto('./');
+  await page.locator('#tabPartners').click();
+  await expect(page.locator('#pintro')).toContainText('need an account');
+  await expect(page.locator('#pform')).toBeHidden();
 });
