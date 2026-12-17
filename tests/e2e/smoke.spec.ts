@@ -77,3 +77,54 @@ test('browser-only mode: the Partners tab says partners need an account', async 
   await expect(page.locator('#pintro')).toContainText('need an account');
   await expect(page.locator('#pform')).toBeHidden();
 });
+
+test('Train: a picked workout with nothing typed survives a reload and reopens on Train', async ({ page }) => {
+  await page.goto('./');
+  await page.locator('#tabTrain').click();
+  await page.locator('#tworkout').selectOption('Push');
+  const names = await page.locator('#tex h3').allTextContents();
+  await page.reload();
+  await expect(page.locator('#vTrain')).toBeVisible();
+  await expect(page.locator('#tworkout')).toHaveValue('Push');
+  expect(await page.locator('#tex h3').allTextContents()).toEqual(names);
+});
+
+test('History: Edit reopens a session on Train, and saving changes it instead of logging another', async ({ page }) => {
+  await page.goto('./');
+  await page.locator('#tabTrain').click();
+  await page.locator('#tworkout').selectOption('Push');
+  await page.locator('#t0w0').fill('100');
+  await page.locator('#t0r0').fill('8');
+  await page.locator('#t0w1').fill('100');
+  await page.locator('#t0r1').fill('7');
+  await page.locator('#tsave').click();
+  await expect(page.locator('#tstatus')).toContainText('Saved 2 set(s)');
+
+  await page.locator('#tabHistory').click();
+  await page.getByRole('button', { name: `Edit Push from ${today()}` }).click();
+  await expect(page.locator('#vTrain')).toBeVisible();
+  await expect(page.locator('#tedit')).toBeVisible();
+  await expect(page.locator('#teditText')).toContainText('Editing');
+  await expect(page.locator('#tdate')).toBeDisabled();
+  await expect(page.locator('#tworkout')).toBeDisabled();
+  await expect(page.locator('#tbodyWrap')).toBeHidden();
+  await expect(page.locator('#tsave')).toHaveText('Save changes');
+  await expect(page.locator('#t0w0')).toHaveValue('100');
+  await expect(page.locator('#t0r1')).toHaveValue('7');
+
+  await page.reload(); // an edit in progress survives a reload too
+  await expect(page.locator('#tedit')).toBeVisible();
+  await page.locator('#t0w1').fill('105');
+  await page.locator('#tsave').click();
+  await expect(page.locator('#vHistory')).toBeVisible();
+  await expect(page.locator('#hstatus')).toContainText('Updated Push');
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('workoutlog.v5') || 'null'));
+  expect(saved.lifts).toEqual([
+    [today(), 'Push', 'Barbell Bench Press - Medium Grip', 1, 8, 100, ''],
+    [today(), 'Push', 'Barbell Bench Press - Medium Grip', 2, 7, 105, ''],
+  ]);
+  await page.locator('#tabTrain').click();
+  await expect(page.locator('#tedit')).toBeHidden();
+  await expect(page.locator('#tsave')).toHaveText('Save workout');
+});

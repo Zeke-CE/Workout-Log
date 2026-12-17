@@ -12,7 +12,7 @@ export type Store = { lifts: any[]; bw: any[]; workouts: any[]; exercises: any[]
 // posts: Feed posts, kept here only without a database. partners, inbox (workouts sent to you), sent: only with a database.
 export const blank = (): Store => ({ lifts: [], bw: [], workouts: [], exercises: [], posts: [], partners: [], inbox: [], sent: [], outbox: [], demo: false });
 export let S = blank();     // lifts rows follow LIFT_COLS, bw rows follow BW_COLS; exercises = the added ones; outbox = changes the database has not confirmed
-export let D = null;        // the workout being logged, kept across reloads
+export let D = null;        // the workout being logged (or, with D.edit, a logged session being changed), kept across reloads
 let canStore = true; // false = never write (storage blocked, or saved data unreadable and left untouched)
 export let session = null;  // { profile, uid } once signed in to the database
 // ES modules can't assign another module's variables, so the modules that replace these use the setters.
@@ -56,7 +56,8 @@ export function load() {
     try {
       const o = JSON.parse(draft);
       if (!o || !Array.isArray(o.items)) throw new Error('unexpected shape');
-      if (typed(o)) D = o; // an untouched draft is dropped so the date is today
+      // Kept even with nothing typed yet (a workout picked is worth keeping); an untouched one moves to today.
+      D = typed(o) || o.edit ? o : { ...o, date: today() };
     } catch (err) {
       say('warn', `Your in-progress workout could not be restored (${msgOf(err)}).`, 'err');
     }
@@ -97,7 +98,11 @@ export const newDraft = () => ({ date: today(), workout: '', oneOff: false, body
 export const typed = d => !!d.body || d.items.some(it => it.notes || it.sets.some(s => s.n || s.rir || used(s)));
 export function saveDraft() {
   $('tshare').hidden = true; // the offer to share is for the session just saved, until the next one is started
-  if (!canStore) return;
+  keepDraft();
+}
+/** Writes the draft to this device. Also called when the page is hidden, so a phone closing the tab loses nothing. */
+export function keepDraft() {
+  if (!D || !canStore || (REMOTE && !session)) return;
   try {
     localStorage.setItem(draftKey(), JSON.stringify(D));
   } catch (err) {

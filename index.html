@@ -74,8 +74,12 @@
   </section>
 
   <section id="vTrain" hidden>
+    <div id="tedit" class="editing" hidden>
+      <p id="teditText"></p>
+      <button id="tcancel" type="button">Cancel edit</button>
+    </div>
     <label>Date <input id="tdate" type="date"></label>
-    <label>Body weight <input id="tbody" type="text" inputmode="decimal" autocomplete="off" placeholder="optional"></label>
+    <label id="tbodyWrap">Body weight <input id="tbody" type="text" inputmode="decimal" autocomplete="off" placeholder="optional"></label>
     <label>Workout <select id="tworkout"></select></label>
     <label id="tnameWrap" hidden>Session name <input id="tname" type="text" autocomplete="off" maxlength="80" placeholder="e.g. Hotel gym"></label>
     <p id="tpast" class="hint"></p>

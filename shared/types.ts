@@ -37,6 +37,7 @@ export type Op =
   | { t: 'exercise'; ex: ExerciseInput }
   | { t: 'delExercise'; name: string }
   | { t: 'delDay'; date: string }
+  | { t: 'editSession'; date: string; workout: string; rows: LiftRow[] }
   | ({ t: 'post'; at?: string } & Post)
   | { t: 'delPost'; id: string }
   | { t: 'react'; id: string; on: boolean }
