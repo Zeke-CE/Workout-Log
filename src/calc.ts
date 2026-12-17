@@ -9,11 +9,11 @@ import { S } from './state';
  * latest date with both; last = the sets of the most recent session; fresh = every first set (the one done fresh), for
  * freshGap. Technique sub-sets are left out. Returns a lookup function.
  */
-export function stats() {
+export function stats(before?: string) { // before: only days before this one (editing a logged session compares it with what came earlier)
   const best = {}, last = {}, fresh = {};
   S.lifts.forEach(([date, , exercise, set, reps, weight, notes, , tech, , , rir]) => {
     const k = exercise.trim().toLowerCase();
-    if (tech) return;
+    if (tech || (before && date >= before)) return;
     if (set === 1) (fresh[k] || (fresh[k] = [])).push({ weight, reps, date });
     if (!last[k] || date > last[k].date) last[k] = { date, sets: [] };
     if (last[k].date === date) last[k].sets[set - 1] = { weight, reps, notes: String(notes || ''), rir: rir || '' };

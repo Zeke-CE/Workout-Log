@@ -42,6 +42,28 @@ describe('sync', () => {
     expect(res.workouts).toEqual(S.workouts);
   });
 
+  it('replaces one session on an edit, like the page, and refuses rows from another session', async () => {
+    const u = await newUser('edit'), d = '2026-11-20';
+    const push = [lift(d, 1, 8, 100), lift(d, 2, 7, 100), lift(d, 2, 4, 80, ['1', 'drop', '', ''])];
+    const pull = [d, 'Pull', 'Row', 1, 10, 120, ''];
+    const ops: any[] = [
+      { t: 'lifts', rows: [...push, pull] },
+      { t: 'bw', rows: [[d, 180]] },
+      { t: 'editSession', date: d, workout: 'Push', rows: [lift(d, 1, 8, 100), lift(d, 2, 7, 105, ['', '', '', '', '2'])] },
+    ];
+    const res = await call('sync', u, { ops });
+    expect(res.rejected).toEqual([]);
+    setS(blank());
+    reindex();
+    ops.forEach(op => applyOp(op));
+    expect(res.lifts).toEqual(S.lifts);
+    expect(res.bw).toEqual([[d, 180]]);
+
+    const bad = await call('sync', u, { ops: [{ t: 'editSession', date: d, workout: 'Push', rows: [[d, 'Pull', 'Row', 1, 1, 1, '']] }] });
+    expect(bad.rejected).toEqual([{ i: 0, why: 'An edited session can only hold sets of its own date and workout.' }]);
+    expect(bad.lifts).toEqual(S.lifts); // nothing removed
+  });
+
   it('stores a retried batch once', async () => {
     const before = (await call('sync', a, { ops: [] })).lifts.length;
     const ops = [{ t: 'lifts', rows: [lift('2026-11-10', 1, 8, 100), lift('2026-11-10', 2, 8, 100)] }];

@@ -111,7 +111,9 @@ export function enter() {
   hist.shown = 20;
   refresh();
   drawLegacy();
-  setView('Trends');
+  // A workout in progress (or a session being edited) opens where it was left.
+  setView(D.items.length || D.edit ? 'Train' : 'Trends');
+  if (typed(D)) say('tstatus', D.edit ? 'Picked up your edit where you left it.' : 'Picked up your workout in progress.', 'ok');
   sync();
 }
 

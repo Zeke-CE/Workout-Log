@@ -70,6 +70,16 @@ serve(async (req, db, me) => {
       must(await db.from('body_weight').delete().eq('user_id', me).eq('date', op.date));
       must(await db.from('posts').delete().eq('user_id', me).eq('date', op.date)); // reactions and comments go with them
     },
+    // Replaces one session's sets (an edit from History). Everything is checked before anything is removed; if the insert
+    // fails after the delete, the page keeps the change queued and the retry does both again.
+    editSession: async op => {
+      if (!isDate(op.date)) throw fail('"' + op.date + '" is not a yyyy-mm-dd date.');
+      const workout = label(op.workout, 'Workout name', MAX.name); // blank on some old sessions
+      const rows = cleanRows(op.rows, cleanLift);
+      if (rows.some(r => r[0] !== op.date || r[1] !== workout)) throw fail('An edited session can only hold sets of its own date and workout.');
+      must(await db.from('lifts').delete().eq('user_id', me).eq('date', op.date).eq('workout', workout));
+      await addRows('lifts', rows.map(r => liftRecord(r, me)));
+    },
     // Feed. One post per person, date and workout: posting again replaces it and keeps its date, reactions and comments
     // (a page that had not loaded the Feed may send a new id for it; the reactions and comments move to that id).
     post: async op => {

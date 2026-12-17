@@ -1,13 +1,15 @@
 import { freshGap, stats } from '../calc';
-import { FORMULA_START, MAX_SETS, ONE_OFF, RIRS, ROMS, TECH, liftRow, okRir, rirText } from '../constants';
+import { FORMULA_START, MAX_SETS, ONE_OFF, RIRS, ROMS, rirText } from '../constants';
 import { refresh } from '../db';
 import { $, h, say } from '../lib/dom';
 import { dayNum, isDate, msgOf, plan, shortDate, toNum, today, used } from '../lib/util';
+import { draftRows } from '../draft';
 import { BY, act } from '../ops';
 import { ask, closeSheet, openSheet } from '../sheet';
 import { D, S, newDraft, saveDraft, setD } from '../state';
 import { setJustSaved } from './feed';
 import { hist, longDate } from './history';
+import { setView } from './nav';
 import { chips, exerciseForm, picker } from './picker';
 import { addTech, techRows } from './tech';
 
@@ -23,11 +25,28 @@ export function drawTrain() {
   $('tname').value = D.oneOff ? D.workout : '';
   $('tdate').value = D.date;
   $('tbody').value = D.body;
-  $('tpast').textContent = isDate(D.date) && D.date < today() ? `Logging a past day: ${longDate(D.date)}.` : '';
-  const st = stats();
+  // Editing a logged session: its date and workout stay put, and body weight belongs to the day, not the session.
+  const edit = D.edit;
+  $('tedit').hidden = !edit;
+  if (edit) $('teditText').textContent = `Editing ${longDate(edit.date)} · ${edit.workout || 'session'}. Saving replaces this session's sets; nothing new is logged.`;
+  $('tdate').disabled = $('tworkout').disabled = $('tname').disabled = !!edit;
+  $('tbodyWrap').hidden = !!edit;
+  $('tsave').textContent = edit ? 'Save changes' : 'Save workout';
+  $('tpast').textContent = !edit && isDate(D.date) && D.date < today() ? `Logging a past day: ${longDate(D.date)}.` : '';
+  const st = stats(edit ? edit.date : undefined);
   $('tex').replaceChildren(...D.items.map((it, i) => exerciseCard(it, i, st(it.ex))));
   $('tadd').hidden = !D.oneOff && !D.workout;
-  $('tsave').hidden = !D.items.length;
+  $('tsave').hidden = !D.items.length && !edit;
+}
+
+/** Leaves edit mode without changing the logged session. */
+export async function cancelEdit() {
+  if (!D.edit) return;
+  if (!await ask('Stop editing? Changes you made here are thrown away; the logged session stays as it was.', 'Stop editing')) return;
+  setD(newDraft());
+  saveDraft();
+  say('tstatus', '');
+  drawTrain();
 }
 
 function exerciseCard(it, i, hist) {
@@ -264,31 +283,14 @@ export function pickWorkout() {
 
 /** Validates the whole entry first; saves all of it or none of it. */
 export async function saveSession() {
+  if (D.edit) return saveEdit();
   try {
     const date = D.date, body = toNum(D.body), workout = D.workout.trim();
     if (!isDate(date)) return say('tstatus', 'Date is missing or not a date.', 'err');
     if (!workout) return say('tstatus', D.oneOff ? 'Enter a session name.' : 'Pick a workout.', 'err');
     if (FORMULA_START.test(workout)) return say('tstatus', 'The session name can\'t start with = + - or @.', 'err');
     if (body !== '' && (typeof body !== 'number' || body <= 0)) return say('tstatus', 'Body weight must be a positive number.', 'err');
-    const out = [], errors = [];
-    const bad = (w, reps) => typeof w !== 'number' || w < 0 || typeof reps !== 'number' || reps <= 0 || !Number.isInteger(reps);
-    D.items.forEach(it => it.sets.forEach((s, j) => {
-      // A set's own note; a draft started before per-set notes may still carry one note for the whole exercise.
-      const w = toNum(s.w), reps = toNum(s.r), notes = (s.n || it.notes || '').trim();
-      if (!used(s)) return;
-      if (bad(w, reps)) return errors.push(`${it.ex} set ${j + 1}: weight "${w}", reps "${reps}"`);
-      out.push(liftRow([date, workout, it.ex, j + 1, reps, w, notes], null, okRir(s.rir || '') ? s.rir : ''));
-      // Sub-sets left blank were skipped on the day. A blank weight means the weight of the row above; only a drop needs its own.
-      const walk = (kids, path, above, where) => (kids || []).forEach((n, k) => {
-        const own = n.t === 'drop' || n.t === 'myo' ? toNum(n.w) : '', wt = own === '' && n.t !== 'drop' ? above : own;
-        const r = toNum(n.r), rest = n.t === 'myo' ? toNum(n.rest) : '', at = `${where} › ${TECH[n.t][1].toLowerCase()} ${k + 1}`;
-        if (!used(n)) return;
-        if (bad(wt, r) || (rest !== '' && !(rest >= 0))) return errors.push(`${at}: ${n.t === 'myo' ? `rest "${rest}", ` : ''}weight "${wt}", reps "${r}"`);
-        out.push([date, workout, it.ex, j + 1, r, wt, notes, path + (k + 1), n.t, rest, n.t === 'partial' ? n.rom || 0.5 : '']);
-        walk(n.kids, `${path}${k + 1}.`, wt, at);
-      });
-      walk(s.kids, '', w, `${it.ex} set ${j + 1}`);
-    }));
+    const { out, errors } = draftRows(D, date, workout);
     if (errors.length) return say('tstatus', `Nothing saved. Fix (weight and reps must be numbers, reps whole): ${errors.join('; ')}`, 'err');
     if (!out.length && body === '') return say('tstatus', 'Nothing to save: no sets or body weight entered.', 'err');
     const mine = S.demo ? { lifts: [], bw: [] } : S;
@@ -307,5 +309,23 @@ export async function saveSession() {
     }
   } catch (err) {
     say('tstatus', `Not saved: ${msgOf(err)}`, 'err');
+  }
+}
+
+/** Saving in edit mode: the session's sets are replaced by what is here now. Nothing is added as a new session. */
+async function saveEdit() {
+  try {
+    const { date, workout } = D.edit;
+    const { out, errors } = draftRows(D, date, workout);
+    if (errors.length) return say('tstatus', `Nothing changed. Fix (weight and reps must be numbers, reps whole): ${errors.join('; ')}`, 'err');
+    if (!out.length && !await ask(`No sets are left, so this deletes ${workout || 'this session'} on ${longDate(date)}. Delete it?`, 'Delete session')) return;
+    act({ t: 'editSession', date, workout, rows: out });
+    setD(newDraft());
+    saveDraft();
+    refresh();
+    setView('History');
+    say('hstatus', out.length ? `Updated ${workout || 'the session'} on ${longDate(date)}.` : `Deleted ${workout || 'the session'} on ${longDate(date)}.`, 'ok');
+  } catch (err) {
+    say('tstatus', `Not changed: ${msgOf(err)}`, 'err');
   }
 }

@@ -14,14 +14,14 @@ import { $, say } from './lib/dom';
 import { msgOf } from './lib/util';
 import { ALL } from './ops';
 import { closeSheet, sheetCancel } from './sheet';
-import { D, S, clearExamples, commit, saveDraft, setSession } from './state';
+import { D, S, clearExamples, commit, draftKey, keepDraft, saveDraft, session, setD, setSession } from './state';
 import { mountBuildPicker, resetBuild, saveBuilt } from './views/build';
 import { justSaved, loadFeed, shareSheet } from './views/feed';
 import { drawHistory, hist } from './views/history';
 import { loadRepdb } from './views/map';
 import { addPartner } from './views/partners';
 import { exerciseForm } from './views/picker';
-import { addToSession, drawTrain, pickWorkout, saveSession } from './views/train';
+import { addToSession, cancelEdit, drawTrain, pickWorkout, saveSession } from './views/train';
 import { drawTrends, getDash, plotBuilder, setDash, view } from './views/trends';
 import { setView } from './views/nav';
 
@@ -51,6 +51,7 @@ $('tdate').addEventListener('change', ev => { D.date = ev.target.value; saveDraf
 $('tbody').addEventListener('input', ev => { D.body = ev.target.value; saveDraft(); });
 $('tadd').addEventListener('click', addToSession);
 $('tsave').addEventListener('click', saveSession);
+$('tcancel').addEventListener('click', cancelEdit);
 $('tshare').addEventListener('click', () => justSaved && shareSheet(justSaved.date, justSaved.workout));
 $('pform').addEventListener('submit', addPartner);
 $('fmore').addEventListener('click', () => loadFeed(true));
@@ -93,7 +94,20 @@ $('mapPrev').addEventListener('click', () => { view.back = Math.min(view.weeks -
 $('mapNext').addEventListener('click', () => { view.back = Math.max(0, view.back - 1); drawTrends(); });
 mountBuildPicker();
 window.addEventListener('online', sync);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) keepDraft(); else sync(); });
+window.addEventListener('pagehide', keepDraft); // a phone may throw the page away while it is in the background
+// Another tab of the app changed the workout in progress: take its copy, so typing here doesn't write an older one over it.
+window.addEventListener('storage', ev => {
+  if (!D || !ev.newValue || (REMOTE && !session) || ev.key !== draftKey()) return;
+  try {
+    const o = JSON.parse(ev.newValue);
+    if (!o || !Array.isArray(o.items)) return;
+    setD(o);
+    refresh(); // leaves the Train tab alone while one of its fields has focus
+  } catch (err) { /* unreadable: keep this tab's copy */ }
+});
+// Ask the browser not to clear this site's storage when space runs low (the draft and the offline copy live there).
+navigator.storage?.persist?.().catch(() => {});
 
 // The old GitHub Pages address still serves the app, so nothing queued offline there is lost; it points people to failmr.com.
 $('moved').hidden = !location.hostname.endsWith('github.io');

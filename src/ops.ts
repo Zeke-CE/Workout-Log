@@ -34,17 +34,22 @@ export function reindex() {
  * { t: 'workouts', workouts }            replace the list of saved workouts
  * { t: 'exercise', ex } / { t: 'delExercise', name }   add, change or remove an exercise that is not built in
  * { t: 'delDay', date }                  remove that day's sets and body weight (and its Feed posts)
+ * { t: 'editSession', date, workout, rows }  replace that session's sets with rows (all of the same date and workout); body weight and posts stay
  * Feed (see applyFeedOp): { t: 'post', id, date, workout, caption, rpe, notes_on, stats, at } / { t: 'delPost', id }
  *   { t: 'react', id, on } / { t: 'comment', id, post, text, at } / { t: 'delComment', id }
  * Training partners (database only): { t: 'partner', handle, on } add or accept (on) / withdraw, decline or remove (off)
  *   { t: 'share', id, to, workout, note, at } send a saved workout to a partner / { t: 'unshare', id } withdraw it, or take it out of your inbox
  * With a database, Feed changes are not kept in S: the Feed tab shows the loaded posts with the queued changes laid over them.
- * Returns the number of rows added for 'lifts' and 'bw'.
+ * Returns the number of rows added for 'lifts', 'bw' and 'editSession'.
  */
 export function applyOp(op) {
   if (FEED_OPS.has(op.t)) {
     if (!REMOTE) S.posts = applyFeedOp(S.posts, op);
     return;
+  }
+  if (op.t === 'editSession') {
+    S.lifts = S.lifts.filter(r => !(r[0] === op.date && r[1] === op.workout));
+    return applyOp({ t: 'lifts', rows: op.rows });
   }
   if (op.t === 'lifts' || op.t === 'bw') {
     const target = op.t === 'lifts' ? S.lifts : S.bw, seen = new Set(target.map(r => JSON.stringify(r)));
@@ -95,7 +100,7 @@ export function applyOp(op) {
 export function act(...ops) {
   let out;
   commit(() => {
-    if (ops.some(op => op.t === 'lifts' || op.t === 'bw')) clearExamples();
+    if (ops.some(op => op.t === 'lifts' || op.t === 'bw' || op.t === 'editSession')) clearExamples();
     out = ops.map(applyOp);
     if (REMOTE) S.outbox.push(...ops);
   });

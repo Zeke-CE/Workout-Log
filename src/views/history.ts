@@ -5,8 +5,11 @@ import { $, h, say } from '../lib/dom';
 import { dayNum, msgOf } from '../lib/util';
 import { ALL, BY, act } from '../ops';
 import { ask } from '../sheet';
-import { S } from '../state';
+import { D, S, saveDraft, setD, typed } from '../state';
+import { draftFromRows } from '../draft';
 import { shareSheet } from './feed';
+import { setView } from './nav';
+import { drawTrain } from './train';
 import { chips, exerciseForm, unknownBox } from './picker';
 
 // ---------- History ----------
@@ -60,14 +63,32 @@ function dayCard(date, d) {
   const facts = [names.join(', '), main && `${main} set${main > 1 ? 's' : ''}`, tech && `${tech} technique`, d.body.length && `body weight ${d.body.join(', ')}`];
   const share = w => h('button', { type: 'button', 'aria-label': `Share ${w || 'this session'} from ${date} on the Feed`, onclick: () => shareSheet(date, w) },
     sessions.length > 1 ? `Share ${w || 'session'}` : 'Share');
+  const edit = w => h('button', { type: 'button', 'aria-label': `Edit ${w || 'this session'} from ${date}`, onclick: () => editSession(date, w) },
+    sessions.length > 1 ? `Edit ${w || 'session'}` : 'Edit');
   return h('li', { class: 'card' },
     h('div', { class: 'between' },
       h('div', {}, h('h3', { style: 'text-transform:none' }, longDate(date)), h('p', { class: 'hint' }, facts.filter(Boolean).join(' · '))),
       h('div', { class: 'acts' },
+        sessions.length === 1 && edit(sessions[0]),
         sessions.length === 1 && share(sessions[0]),
         h('button', { type: 'button', class: 'danger', 'aria-label': `Delete ${date}`, onclick: () => removeDay(date) }, 'Delete'))),
-    sessions.length > 1 && h('div', { class: 'wrap' }, sessions.map(share)),
+    sessions.length > 1 && h('div', { class: 'wrap' }, sessions.flatMap(w => [edit(w), share(w)])),
     d.sets.length > 0 && h('details', {}, h('summary', {}, 'Sets (weight × reps, notes)'), setList(d.sets, true)));
+}
+
+/** Opens a logged session on the Train tab to change it. Saving there replaces its sets. */
+async function editSession(date, workout) {
+  const same = D.edit && D.edit.date === date && D.edit.workout === workout;
+  if (!same && typed(D) && !await ask(D.edit
+    ? `You are already editing ${D.edit.workout || 'a session'} from ${longDate(D.edit.date)}. Throw those changes away and edit this one instead?`
+    : 'You have a workout in progress on the Train tab that is not saved. Throw it away and edit this session instead?', 'Throw away and edit')) return;
+  if (!same) {
+    setD(draftFromRows(date, workout, S.lifts));
+    saveDraft();
+  }
+  say('tstatus', '');
+  setView('Train');
+  drawTrain();
 }
 
 async function removeDay(date) {
